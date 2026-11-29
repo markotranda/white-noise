@@ -5,14 +5,14 @@ updated: 2026-11-29
 # White Noise: Roadmap
 
 ## Where we are
-The definition is approved, and no sprint has run yet. Next is M-0001 Exploration: settling the stack and audio approach, how releases are signed, and the open questions on battery, stability and alarms.
+sprint-0001 built M-0001 Exploration. The stack and audio approach (Q-0001) and APK signing (Q-0004) are settled. The public repo and signed CI builds exist. M-0001 stays current until the spike's on-phone demo answers Q-0002 (8-hour stability), Q-0003 (alarm) and Q-0005 (notification). Verdicts pending.
 
 ## Milestones
 
 ### M-0001 Exploration  ·  current
 **Outcome:** the public GitHub repo exists and signed CI builds are proven (pulled forward from M-0002 at sprint-0001 planning). The stack, audio approach, test strategy and APK signing are settled, and every open question has an answer: battery-light generation, 8-hour stability on One UI, alarm audibility, notification behavior.
 **Covers:** Q-0001, Q-0002, Q-0003, Q-0004, Q-0005
-**Estimate:** ~1 sprint
+**Sprints:** sprint-0001
 
 ### M-0002 Walking skeleton  ·  next
 **Outcome:** pushing a version tag builds a signed APK of an empty dark-screen app and attaches it to a GitHub release. It sideloads onto the S24 FE, and the next release installs over it. The app has no network permission.
