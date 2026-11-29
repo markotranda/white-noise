@@ -1,0 +1,205 @@
+name: release
+
+# v<X.Y.Z>       -> signed APK attached to a normal GitHub release (the tag must be on main)
+# spike-v<X.Y.Z> -> signed APK attached to a GitHub pre-release, application ID suffix .spike
+#
+# Push each tag on its own (git push origin v1.2.3), never --tags: GitHub starts no
+# workflow when more than three tags arrive in one push. See README, "Releasing".
+on:
+  push:
+    tags: ['v*', 'spike-v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  PROJECT_DIR: .                # Gradle project folder
+  APP_ID: io.github.markotranda.whitenoise
+  # SHA-256 of the release signing certificate. Public, not a secret. A signed APK with
+  # any other signer fails the run, so a release can never ship with a different key.
+  WN_CERT_SHA256: b9dea39e6aea2aa8106cb740144949e9c65d8f17de26d2733e8bef226c1ad907
+  BUILD_TOOLS: 36.0.0
+
+defaults:
+  run:
+    shell: bash               # explicit bash = -eo pipefail (the implicit default has no pipefail)
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Parse tag
+        id: ver
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          # No leading zeros (two tags must never share a versionCode) and bounded digit
+          # counts (bash arithmetic would wrap on huge numbers).
+          if [[ "$TAG" =~ ^(spike-)?v(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$ ]]; then
+            major=${BASH_REMATCH[2]}; minor=${BASH_REMATCH[3]}; patch=${BASH_REMATCH[4]}
+          else
+            echo "::error::Tag '$TAG' is not v<X.Y.Z> or spike-v<X.Y.Z> (no leading zeros)"; exit 1
+          fi
+          if (( minor > 999 || patch > 999 || major > 2099 )); then
+            echo "::error::Version out of range for versionCode (X<=2099, Y,Z<=999)"; exit 1
+          fi
+          name="$major.$minor.$patch"
+          code=$(( major * 1000000 + minor * 1000 + patch ))
+          if (( code < 1 )); then echo "::error::versionCode must be >= 1 (0.0.0 is not allowed)"; exit 1; fi
+          if [[ -n "${BASH_REMATCH[1]}" ]]; then
+            prerelease=true; asset="white-noise-spike-$name.apk"; idsuffix=".spike"
+          else
+            prerelease=false; asset="white-noise-$name.apk"; idsuffix=""
+          fi
+          {
+            echo "name=$name"
+            echo "code=$code"
+            echo "prerelease=$prerelease"
+            echo "asset=$asset"
+            echo "idsuffix=$idsuffix"
+            echo "appid=$APP_ID$idsuffix"
+          } >> "$GITHUB_OUTPUT"
+          echo "versionName=$name versionCode=$code prerelease=$prerelease appid=$APP_ID$idsuffix"
+
+      - name: Check signing secrets
+        env:
+          WN_KEYSTORE_BASE64: ${{ secrets.WN_KEYSTORE_BASE64 }}
+          WN_KEYSTORE_PASSWORD: ${{ secrets.WN_KEYSTORE_PASSWORD }}
+          WN_KEY_ALIAS: ${{ secrets.WN_KEY_ALIAS }}
+          WN_KEY_PASSWORD: ${{ secrets.WN_KEY_PASSWORD }}
+        run: |
+          # A missing or misnamed secret arrives as "", not as an unset variable.
+          missing=0
+          for v in WN_KEYSTORE_BASE64 WN_KEYSTORE_PASSWORD WN_KEY_ALIAS WN_KEY_PASSWORD; do
+            if [[ -z "${!v}" ]]; then echo "::error::Secret $v is missing or empty"; missing=1; fi
+          done
+          exit $missing
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0              # full history and origin/main, for the main-only check
+          persist-credentials: false  # no write token in .git/config while repo code runs
+
+      - name: Check tag is on main
+        env:
+          TAG: ${{ github.ref_name }}
+          PRERELEASE: ${{ steps.ver.outputs.prerelease }}
+        run: |
+          if [[ "$PRERELEASE" == "true" ]]; then
+            echo "spike tag: not required to be on main"; exit 0
+          fi
+          sha=$(git rev-parse HEAD)
+          if ! main=$(git rev-parse --verify --quiet origin/main); then
+            echo "::error::origin/main was not fetched"; exit 1
+          fi
+          echo "tag $TAG -> $sha; origin/main -> $main"
+          rc=0; git merge-base --is-ancestor "$sha" "$main" || rc=$?
+          case $rc in
+            0) echo "$sha is on main" ;;
+            1) echo "::error::Tag $TAG is not on main: commit $sha is not reachable from origin/main"; exit 1 ;;
+            *) echo "::error::Could not check whether $sha is on main (git merge-base exit $rc)"; exit 1 ;;
+          esac
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;$BUILD_TOOLS" > /dev/null
+
+      - name: Unit tests and lint
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          # Before the keystore exists and without any secret in the environment.
+          # Lint treats warnings as errors (app/build.gradle.kts).
+          ./gradlew --no-daemon --no-configuration-cache testDebugUnitTest lint
+
+      - name: Decode keystore
+        env:
+          WN_KEYSTORE_BASE64: ${{ secrets.WN_KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$WN_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          chmod 600 "$RUNNER_TEMP/release.p12"
+
+      - name: Build signed release APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        env:
+          WN_KEYSTORE_FILE: ${{ runner.temp }}/release.p12
+          WN_KEYSTORE_PASSWORD: ${{ secrets.WN_KEYSTORE_PASSWORD }}
+          WN_KEY_ALIAS: ${{ secrets.WN_KEY_ALIAS }}
+          WN_KEY_PASSWORD: ${{ secrets.WN_KEY_PASSWORD }}
+          V_NAME: ${{ steps.ver.outputs.name }}
+          V_CODE: ${{ steps.ver.outputs.code }}
+          ID_SUFFIX: ${{ steps.ver.outputs.idsuffix }}
+        run: |
+          # No configuration cache: its entries would capture the WN_* values.
+          ./gradlew --no-daemon --no-configuration-cache assembleRelease \
+            -PversionName="$V_NAME" -PversionCode="$V_CODE" -PappIdSuffix="$ID_SUFFIX"
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.p12"
+
+      - name: Verify signer, package, version and permissions
+        env:
+          APK_IN: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/release/app-release.apk
+          ASSET: ${{ steps.ver.outputs.asset }}
+          WANT_NAME: ${{ steps.ver.outputs.name }}
+          WANT_CODE: ${{ steps.ver.outputs.code }}
+          WANT_APPID: ${{ steps.ver.outputs.appid }}
+        run: |
+          BT="$ANDROID_HOME/build-tools/$BUILD_TOOLS"
+          cp "$APK_IN" "$ASSET"
+          "$BT/apksigner" verify --verbose --print-certs "$ASSET" | tee verify.txt
+          # || true: with no matching line, fall through to the explicit mismatch error below.
+          digests=$( { grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' verify.txt || true; } | awk '{print $NF}')
+          if [[ "$digests" != "$WN_CERT_SHA256" ]]; then
+            echo "::error::Signer digest(s) '$digests' != pinned $WN_CERT_SHA256"; exit 1
+          fi
+          badging=$("$BT/aapt2" dump badging "$ASSET" | sed -n 1p)   # sed reads all input: no SIGPIPE under pipefail
+          echo "$badging"
+          got=$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<< "$badging")
+          if [[ "$got" != "$WANT_APPID" ]]; then
+            echo "::error::APK package '$got' != expected '$WANT_APPID'"; exit 1
+          fi
+          [[ "$badging" == *"versionCode='$WANT_CODE'"* && "$badging" == *"versionName='$WANT_NAME'"* ]] \
+            || { echo "::error::APK version does not match the tag"; exit 1; }
+          "$BT/aapt2" dump permissions "$ASSET" | tee perms.txt
+          if grep -qE "android\.permission\.(INTERNET|ACCESS_NETWORK_STATE)'" perms.txt; then
+            echo "::error::APK requests a network permission (NF-0003.1)"; exit 1
+          fi
+          sha256sum "$ASSET" | tee "$ASSET.sha256"
+          ls -l "$ASSET"
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          ASSET: ${{ steps.ver.outputs.asset }}
+          PRERELEASE: ${{ steps.ver.outputs.prerelease }}
+        run: |
+          # The only step that publishes; every guard above runs first.
+          # Any failure of `view` (not only "not found") leads to `create`; if the release exists
+          # but couldn't be read, `create` fails with "already exists": just re-run the job.
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            # Re-run: replace the assets and make the pre-release flag match the tag.
+            gh release upload "$TAG" "$ASSET" "$ASSET.sha256" --clobber
+            gh release edit "$TAG" --prerelease="$PRERELEASE"
+          else
+            flags=()
+            [[ "$PRERELEASE" == "true" ]] && flags+=(--prerelease)
+            gh release create "$TAG" "$ASSET" "$ASSET.sha256" --verify-tag --title "$TAG" --generate-notes "${flags[@]}"
+          fi
