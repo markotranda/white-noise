@@ -2,10 +2,11 @@
 id: N-0010
 title: The release workflow should fail an APK that asks for network permissions
 kind: idea
-status: draft
+status: planned
 priority: normal
 seen_in: W-0003
 created: 2026-11-29
+planned_as: [W-0005]
 ---
 
 ## Problem

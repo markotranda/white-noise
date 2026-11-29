@@ -2,10 +2,11 @@
 id: N-0005
 title: Choose the permanent applicationId before the first release
 kind: question
-status: draft
+status: planned
 priority: high
 seen_in: W-0001
 created: 2026-11-29
+planned_as: [W-0004]
 ---
 
 ## Problem
@@ -16,3 +17,5 @@ The user confirms the applicationId before v0.1. Suggested: `io.github.markotran
 
 ## Context
 From W-0001. Agent-filed, not yet interviewed.
+
+Decided at sprint-0002 planning: `io.github.markotranda.whitenoise`.

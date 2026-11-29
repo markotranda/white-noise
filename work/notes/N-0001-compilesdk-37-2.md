@@ -2,10 +2,11 @@
 id: N-0001
 title: Builds need compileSdk 37.2 and build-tools 36.0.0
 kind: idea
-status: draft
+status: planned
 priority: normal
 seen_in: W-0001
 created: 2026-11-29
+planned_as: [W-0004]
 ---
 
 ## Problem

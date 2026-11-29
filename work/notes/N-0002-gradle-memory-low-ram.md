@@ -2,10 +2,11 @@
 id: N-0002
 title: Gradle gets OOM-killed on this 7 GB laptop
 kind: flaw
-status: draft
+status: planned
 priority: normal
 seen_in: W-0001
 created: 2026-11-29
+planned_as: [W-0004]
 ---
 
 ## Problem

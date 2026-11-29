@@ -2,10 +2,11 @@
 id: N-0008
 title: The app's Gradle setup needs W-0002's two signing contract changes
 kind: idea
-status: draft
+status: planned
 priority: normal
 seen_in: W-0002
 created: 2026-11-29
+planned_as: [W-0004]
 ---
 
 ## Problem

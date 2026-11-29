@@ -2,10 +2,11 @@
 id: N-0007
 title: Release workflow should refuse v* tags not on main
 kind: idea
-status: draft
+status: planned
 priority: low
 seen_in: W-0002
 created: 2026-11-29
+planned_as: [W-0005]
 ---
 
 ## Problem

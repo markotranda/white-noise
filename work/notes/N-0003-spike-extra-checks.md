@@ -2,7 +2,7 @@
 id: N-0003
 title: Extra logging and checks worth adding to the noise spike
 kind: idea
-status: draft
+status: dismissed
 priority: normal
 seen_in: W-0001
 created: 2026-11-29
@@ -22,3 +22,6 @@ The spike and its demo checks also cover:
 
 ## Context
 From W-0001. Passed to W-0003 as suggestions. Agent-filed, not yet interviewed.
+
+## Dismissed
+2026-11-29: already applied in the W-0003 spike (sprint-0001). Dismissed with the user's OK at sprint-0002 planning.

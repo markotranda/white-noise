@@ -2,10 +2,11 @@
 id: N-0006
 title: Release tags must be pushed one at a time
 kind: flaw
-status: draft
+status: planned
 priority: normal
 seen_in: W-0002
 created: 2026-11-29
+planned_as: [W-0005]
 ---
 
 ## Problem

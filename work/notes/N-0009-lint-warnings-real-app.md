@@ -2,10 +2,11 @@
 id: N-0009
 title: The real app should fix the lint warnings the spike showed
 kind: flaw
-status: draft
+status: planned
 priority: normal
 seen_in: W-0003
 created: 2026-11-29
+planned_as: [W-0004]
 ---
 
 ## Problem
