@@ -2,7 +2,7 @@
 id: W-0005
 title: Release workflow that publishes a signed APK for each version tag
 type: build
-status: in-progress
+status: done
 effort: medium
 priority: normal
 sprint: sprint-0002
@@ -112,3 +112,47 @@ No app code changes, so the app suite only has to stay green (`./gradlew testDeb
 ### Risks
 - `actions/checkout` with `fetch-depth: 0` must bring `origin/main` along on a tag push; checked on the guard's scratch run.
 - Lint in CI may report version-check warnings that it doesn't locally (N-0013). If so, those IDs get disabled in `app/build.gradle.kts` (W-0004's file, kept minimal and reported).
+
+## Result
+
+Branch `w/W-0005-release-workflow` (3 commits, only `.github/workflows/release.yml` and `README.md`; `app/build.gradle.kts` didn't need changing, as CI lint raised no version-check warnings).
+
+**What was built:**
+- `release.yml`, based on the `proto/W-0003-noise-spike` workflow and run from the repo root.
+- New on top of the proto workflow:
+  - a main-only guard for `v*` tags (`fetch-depth: 0`, `persist-credentials: false`, origin/main fetch check, exit codes handled separately);
+  - a `Unit tests and lint` step that runs before the keystore is decoded;
+  - stricter tag parsing (no leading zeros, bounded digits);
+  - an exact application-ID check;
+  - re-runs set the pre-release flag again;
+  - an explicit error when apksigner shows no signer.
+- README "Releasing" section: how to cut a release (push main first, then one tag per push, never `--tags`), spike builds, the eight checks, masked names in logs, where the keystore lives and that it must be backed up offline, the four secret names, and what to do if the key ever changes.
+
+**Evidence:**
+- **Local harness** (scratchpad, not committed):
+  - 37 cases pass and 1 is skipped. The skipped case is the merge-base internal-error branch, which can't be reached because the commit comes from `HEAD`.
+  - The cases cover tag parsing, the main guard in scratch repos, and the verify step on APKs signed with a throwaway key: wrong signer, wrong version, a `.spike` APK checked as a `v` tag, and an APK with `INTERNET`.
+  - Red check: against the proto workflow, 24 of 36 cases failed.
+- **App suite:** `./gradlew --no-configuration-cache testDebugUnitTest lint assembleDebug` passes.
+- **Actions success runs (DL-0001.1 via a spike tag, DL-0001.2):**
+  - `spike-v0.0.501` (https://github.com/markotranda/white-noise/actions/runs/46301755727) succeeded and created a pre-release with the APK and its `.sha256`.
+  - Checks on the downloaded APK:
+    - `sha256sum -c` OK;
+    - v2 scheme, single signer `CN=White Noise`, SHA-256 `b9dea39e…1ad907` (DL-0002.2);
+    - package `io.github.markotranda.whitenoise.spike`, 0.0.501 / 501;
+    - no permissions, 24,834 bytes.
+  - The re-run (attempt 2) succeeded, replaced the assets, and kept the pre-release flag.
+  - After the review fixes, `spike-v0.0.504` (https://github.com/markotranda/white-noise/actions/runs/46302521200) succeeded on the final commit `a487c3e`: same certificate, 0.0.504 / 504.
+- **Actions failure runs (DL-0002.3, DL-0001.3):** each tag was on a dangling scratch commit, and neither run created a release or an APK.
+  - `spike-v0.0.502`, keystore secret misnamed (https://github.com/markotranda/white-noise/actions/runs/46301838610): failed at "Check signing secrets" with `Secret WN_KEYSTORE_BASE64 is missing or empty`.
+  - `spike-v0.0.503`, main guard applied to spike tags (https://github.com/markotranda/white-noise/actions/runs/46301842280): failed at "Check tag is on main" with "not on main". The run logged `origin/main -> 996d084…`, so `fetch-depth: 0` does bring main along.
+- **No secrets (DL-0002.1):** the password and the keystore base64 appear 0 times in the three run logs and in the diff (counted with grep, values not printed). No keystore file is tracked.
+- **No paid service (NF-0005.2):** only GitHub-hosted runners and free actions.
+- **Cleanup:** scratch tags `spike-v0.0.501` to `spike-v0.0.504` and their pre-releases are deleted from the remote and locally. `spike-v0.0.1` (W-0003's) stays.
+
+**Not yet proven:** the passing `v*` path (a normal release from a tag on main) hasn't run on Actions. It is W-0007's job. The local harness covers it, and it is the same code as the spike path apart from the flags.
+
+**Deviations from the plan:**
+- The failure proofs were made with temporary local branches, deleted afterwards, instead of plumbing. The result is the same: dangling commits, no scratch commits on the item branch.
+- Two small fixes came from the build review: the explicit no-signer error, and a comment on the publish step's fallback.
+- The harness had to be run with the JDK on `PATH` so that `apksigner` would work.
