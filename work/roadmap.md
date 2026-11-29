@@ -5,7 +5,7 @@ updated: 2026-11-29
 # White Noise: Roadmap
 
 ## Where we are
-M-0002 Walking skeleton is done (sprint-0002). Pushing a `v*` tag on main builds a signed APK and publishes a GitHub release, and v0.0.2 installed over v0.0.1 on the S24 FE. Two parts are re-checked once audio and settings exist: NF-0004.3's "plays" on Android 13, and DL-0003.2's "keeps the settings". Next is M-0003 Bedtime noise. M-0001 still waits on the spike's phone checks (N-0011) for Q-0002, Q-0003 and Q-0005.
+sprint-0003 built M-0003 Bedtime noise: real-time white, pink and brown noise with fade-in, pause fade, crossfade and the volume slider. It plays in the background with a lock-screen control, and the main screen remembers its settings. M-0003 is done once the on-device checks pass. Next is M-0004 Sleep timer and interruptions. M-0001 still waits on the phone checks (N-0011) for Q-0002, Q-0003 and Q-0005. Verdicts pending.
 
 ## Milestones
 
@@ -22,7 +22,7 @@ M-0002 Walking skeleton is done (sprint-0002). Pushing a `v*` tag on main builds
 ### M-0003 Bedtime noise  ·  current
 **Outcome:** open the app, pick white, pink or brown and a volume, and press play: it fades in, keeps playing with the screen locked, can be paused from the lock screen, and remembers your settings.
 **Covers:** F-0001, F-0002, F-0003, F-0004, F-0007, F-0008, F-0013, S-0001, I-0001, D-0001
-**Estimate:** ~2 sprints
+**Sprints:** sprint-0003
 
 ### M-0004 Sleep timer and interruptions  ·  later
 **Outcome:** set a timer and the noise fades out and stops on time. Phone calls pause and resume it, the alarm is audible over it, other apps' audio and disconnecting headphones pause it. This completes the first usable version.
