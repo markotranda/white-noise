@@ -5,7 +5,7 @@ updated: 2026-11-29
 # White Noise: Roadmap
 
 ## Where we are
-sprint-0003 built M-0003 Bedtime noise: real-time white, pink and brown noise with fade-in, pause fade, crossfade and the volume slider. It plays in the background with a lock-screen control, and the main screen remembers its settings. M-0003 is done once the on-device checks pass. Next is M-0004 Sleep timer and interruptions. M-0001 still waits on the phone checks (N-0011) for Q-0002, Q-0003 and Q-0005. Verdicts pending.
+sprint-0003 built M-0003 Bedtime noise: real-time white, pink and brown noise with fade-in, pause fade, crossfade and the volume slider. It plays in the background with a lock-screen control, and the main screen remembers its settings. Test release v0.0.3 is out for the on-device checks (N-0035); M-0003 is done once they pass. Next is M-0004 Sleep timer and interruptions. M-0001 still waits on the phone checks (N-0011) for Q-0002, Q-0003 and Q-0005.
 
 ## Milestones
 
