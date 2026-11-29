@@ -124,3 +124,12 @@ None.
 
 ### Open questions answered
 None. Q-0002, Q-0003 and Q-0005 still wait on N-0011. The lock-screen check above with notifications denied would also answer Q-0005.
+
+### Verdicts
+- **W-0008, W-0009, W-0010, W-0011, W-0012, W-0013:** accepted (code). The on-device checks run on the v0.0.3 test release.
+- **Definition check:**
+  - (1) stereo, (3) slider during the pause fade and (4) the extra `ui` flag: accepted as is.
+  - (2) mid-play write failure: bug note N-0034 for M-0004.
+  - (5) the 40 dB range: judged at the ear check.
+- **N-0023** (device transfer) and **N-0030** (2 s headset pause): kept as is, both dismissed.
+- **Draft notes:** interviews left for later.

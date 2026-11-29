@@ -2,7 +2,7 @@
 id: N-0023
 title: Settings are not excluded from phone-to-phone transfer
 kind: question
-status: draft
+status: dismissed
 priority: low
 seen_in: W-0010
 created: 2026-11-29
@@ -16,3 +16,6 @@ The user decides whether moving to a new phone should also skip the settings. If
 
 ## Context
 From the W-0010 build review. Agent-filed.
+
+## Dismissed
+2026-11-29, sprint-0003 review: the user is fine with settings copying to a new phone. D-0001 only requires leaving them out of cloud backup.
