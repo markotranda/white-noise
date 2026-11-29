@@ -71,6 +71,8 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.maxHeapSize = "1g"
+            // Long-run tests (8 h of noise) only when asked: ./gradlew testDebugUnitTest -Pslow=true
+            it.systemProperty("slow", providers.gradleProperty("slow").getOrElse("false"))
             it.testLogging { events("passed", "failed", "skipped") }
         }
     }
