@@ -1,0 +1,18 @@
+---
+id: N-0001
+title: Builds need compileSdk 37.2 and build-tools 36.0.0
+kind: idea
+status: draft
+priority: normal
+seen_in: W-0001
+created: 2026-11-29
+---
+
+## Problem
+Current AndroidX libraries need compileSdk 37.1 or later; android-37.0 fails AGP's AAR metadata check.
+
+## Wanted outcome
+CI (W-0002), the spike (W-0003) and the real project use `compileSdk { version = release(37) { minorApiLevel = 2 } }`, and install `platforms;android-37.2` plus `build-tools;36.0.0` (AGP 9.5's default) on the runner.
+
+## Context
+Found by W-0001 (Findings §1, §6). Agent-filed, not yet interviewed.
