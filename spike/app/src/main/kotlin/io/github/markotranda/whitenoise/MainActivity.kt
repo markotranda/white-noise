@@ -28,7 +28,7 @@ class MainActivity : Activity() {
     private val typeButtons = mutableMapOf<NoiseType, Button>()
     private var selected = NoiseType.PINK
 
-    private val logListener: (String) -> Unit = { line -> runOnUiThread { appendLine(line) } }
+    private val logListener: (String) -> Unit = { line -> runOnUiThread { appendLine(line); refresh() } }
     private val stateListener: () -> Unit = { runOnUiThread { refresh() } }
 
     private val fg = Color.rgb(0xd8, 0xe2, 0xf2)
@@ -89,10 +89,10 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        val lines = SpikeApp.events.lines() // before adding the listener, so no line shows twice
+        logView.text = lines.takeLast(SHOWN_LINES).joinToString("\n")
         SpikeApp.events.addListener(logListener)
         PlaybackService.addListener(stateListener)
-        val lines = SpikeApp.events.lines()
-        logView.text = lines.takeLast(SHOWN_LINES).joinToString("\n")
         scrollToEnd()
         refresh()
     }
@@ -104,7 +104,7 @@ class MainActivity : Activity() {
     }
 
     private fun onPlayPause() {
-        if (PlaybackService.state == PlaybackService.State.PLAYING) {
+        if (PlaybackService.state == PlaybackService.State.PLAYING || PlaybackService.pausedByFocus) {
             send(PlaybackService.ACTION_PAUSE, onlyIfRunning = true)
             return
         }
@@ -141,8 +141,12 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != REQ_NOTIF) return
-        val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
-        SpikeApp.log("notification permission ${if (granted) "granted" else "denied"} by the user")
+        val result = when {
+            grantResults.isEmpty() -> "dialog dismissed (not asked again; use App info > Notifications)"
+            grantResults[0] == PackageManager.PERMISSION_GRANTED -> "granted by the user"
+            else -> "denied by the user"
+        }
+        SpikeApp.log("notification permission $result")
         refresh()
     }
 
@@ -150,9 +154,10 @@ class MainActivity : Activity() {
         val st = PlaybackService.state
         val notif = if (PlaybackService.notificationsGranted(this)) "granted" else "denied"
         val wl = if (PlaybackService.wakeLockEnabled(this)) "on" else "off"
-        status.text = "State: ${st.name.lowercase()} - ${PlaybackService.typeLabel(selected)}\n" +
+        val stName = if (PlaybackService.pausedByFocus) "paused (call)" else st.name.lowercase()
+        status.text = "State: $stName - ${PlaybackService.typeLabel(selected)} - underruns ${NoisePlayer.shownUnderruns}\n" +
             "Notifications: $notif - Wake lock: $wl"
-        playButton.text = if (st == PlaybackService.State.PLAYING) "Pause" else "Play"
+        playButton.text = if (st == PlaybackService.State.PLAYING || PlaybackService.pausedByFocus) "Pause" else "Play"
         typeButtons.forEach { (t, b) -> b.alpha = if (t == selected) 1f else 0.55f }
     }
 

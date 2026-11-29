@@ -41,7 +41,6 @@ class PlaybackService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private var wakeLock: PowerManager.WakeLock? = null
     private var focus: AudioFocusRequest? = null
-    private var pausedByFocus = false
     private var lastUsages: List<String> = emptyList()
 
     private val receiver = object : BroadcastReceiver() {
@@ -95,11 +94,13 @@ class PlaybackService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForegroundNow() // first, for every action: no ForegroundServiceDidNotStartInTimeException
+        // First, for every action: no ForegroundServiceDidNotStartInTimeException.
+        if (!startForegroundNow()) { stopAll(); return START_NOT_STICKY }
         val t = intent?.getStringExtra(EXTRA_TYPE)?.let { runCatching { NoiseType.valueOf(it) }.getOrNull() }
         when (intent?.action) {
             ACTION_PLAY -> play(t ?: type)
-            ACTION_TOGGLE -> if (state == State.PLAYING) userPause("notification/app") else play(t ?: type)
+            // Paused for a call counts as "playing" for the button (I-0001/F-0009): pressing it pauses for real.
+            ACTION_TOGGLE -> if (state == State.PLAYING || pausedByFocus) userPause("notification/app") else play(t ?: type)
             ACTION_PAUSE -> userPause("app")
             ACTION_TYPE -> t?.let { setType(it) }
             ACTION_STOP -> stopAll()
@@ -109,12 +110,12 @@ class PlaybackService : Service() {
         return START_NOT_STICKY // after a kill, no restart: the log shows the kill
     }
 
-    private fun startForegroundNow() {
-        try {
-            startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
-        } catch (e: Exception) {
-            log("startForeground failed: $e")
-        }
+    private fun startForegroundNow(): Boolean = try {
+        startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        true
+    } catch (e: Exception) {
+        log("startForeground failed, stopping: $e")
+        false
     }
 
     private fun setType(t: NoiseType) {
@@ -128,6 +129,7 @@ class PlaybackService : Service() {
     private fun play(t: NoiseType) {
         if (t != type) setType(t)
         if (state == State.PLAYING) return
+        if (pausedByFocus) { log("play ignored: paused for a call; press pause to pause for real"); return }
         if (focus == null) {
             val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                 .setAudioAttributes(
@@ -161,8 +163,8 @@ class PlaybackService : Service() {
         log("playback start: $type")
         logStartDiagnostics()
         updateUi()
-        startForegroundNow()
-        logNotificationState()
+        if (!startForegroundNow()) { stopAll(); return }
+        main.postDelayed(::logNotificationState, 1500) // notifications are posted asynchronously
     }
 
     private fun userPause(why: String) {
@@ -189,6 +191,11 @@ class PlaybackService : Service() {
                 pausedByFocus = action.transient
                 if (!action.transient) abandonFocus()
                 log(if (action.transient) "playback pause (focus, transient: will resume)" else "playback pause (focus lost for good)")
+                updateUi()
+            } else if (!action.transient && state == State.PAUSED && pausedByFocus) {
+                pausedByFocus = false
+                abandonFocus()
+                log("focus lost for good while paused for a call: stays paused")
                 updateUi()
             }
             FocusAction.Restore -> {
@@ -271,7 +278,7 @@ class PlaybackService : Service() {
                         PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP
                 )
                 .setState(
-                    if (state == State.PLAYING) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
+                    if (state == State.PLAYING || pausedByFocus) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
                     PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f,
                 )
                 .build()
@@ -294,7 +301,7 @@ class PlaybackService : Service() {
     }
 
     private fun notification(): Notification {
-        val playing = state == State.PLAYING
+        val playing = state == State.PLAYING || pausedByFocus
         val toggle = Notification.Action.Builder(
             Icon.createWithResource(this, if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play),
             if (playing) "Pause" else "Play",
@@ -336,6 +343,7 @@ class PlaybackService : Service() {
         releaseWakeLock()
         abandonFocus()
         state = State.STOPPED
+        pausedByFocus = false
         changed()
         runCatching { unregisterReceiver(receiver) }
         runCatching { am.unregisterAudioPlaybackCallback(playbackCallback) }
@@ -360,6 +368,8 @@ class PlaybackService : Service() {
         /** Read by the activity's status line. Main thread only. */
         @Volatile var state = State.STOPPED; private set
         @Volatile var type = NoiseType.PINK; private set
+        /** Paused by a call (transient loss in call mode): the button and controls act as if playing (I-0001). */
+        @Volatile var pausedByFocus = false; private set
         private val listeners = mutableListOf<() -> Unit>()
         fun addListener(l: () -> Unit) { listeners += l }
         fun removeListener(l: () -> Unit) { listeners -= l }

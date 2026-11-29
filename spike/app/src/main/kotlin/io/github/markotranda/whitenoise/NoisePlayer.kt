@@ -78,6 +78,7 @@ class NoisePlayer(
         val t = createTrack() ?: return false
         track = t
         logDiagnostics(t)
+        underruns = 0; shownUnderruns = 0
         synchronized(lock) { paused = false; primePending = true }
         running = true
         thread = Thread({ renderLoop() }, "noise").apply { start() }
@@ -119,6 +120,7 @@ class NoisePlayer(
         var frames = 0L
         var writeErrors = 0
         var recreated = false
+        var goodSinceRecreate = 0
         var lastBeat = SystemClock.elapsedRealtime()
         var routedLogged = false
         try {
@@ -139,10 +141,12 @@ class NoisePlayer(
                     log("write() error $n (${writeErrorName(n)}), errors so far $writeErrors")
                     if (n == AudioTrack.ERROR_DEAD_OBJECT && !recreated && running) {
                         recreated = true
+                        goodSinceRecreate = 0
                         runCatching { t.release() }
                         val nt = createTrack()
                         if (nt == null) { log("re-creating AudioTrack failed, stopping"); fail(); break }
                         track = nt
+                        underruns = 0 // the new track counts from zero
                         log("AudioTrack re-created after dead object")
                         synchronized(lock) { primePending = true }
                         continue
@@ -151,12 +155,14 @@ class NoisePlayer(
                     break
                 }
                 frames += n / 2
-                if (prime && running) {
-                    t.play()
-                    if (!routedLogged) { routedLogged = true; log("playing on ${deviceName(t.routedDevice)}") }
+                if (recreated && ++goodSinceRecreate >= 240) { recreated = false; goodSinceRecreate = 0 } // 60 s of good writes
+                if (prime) {
+                    // Under the lock, so a pause() between the write and here can't leave the track playing.
+                    val started = synchronized(lock) { if (!paused && running) { t.play(); true } else { primePending = true; false } }
+                    if (started && !routedLogged) { routedLogged = true; log("playing on ${deviceName(t.routedDevice)}") }
                 }
                 val u = t.underrunCount
-                if (u > underruns) { log("underrun count ${underruns} -> $u"); underruns = u }
+                if (u > underruns) { log("underrun count ${underruns} -> $u"); underruns = u; shownUnderruns = u }
                 val now = SystemClock.elapsedRealtime()
                 if (now - lastBeat >= HEARTBEAT_MS) {
                     lastBeat = now
@@ -178,8 +184,10 @@ class NoisePlayer(
     }
 
     fun pause() {
-        synchronized(lock) { paused = true }
-        track?.let { runCatching { it.pause(); it.flush() } } // flush frees a blocked write
+        synchronized(lock) {
+            paused = true
+            track?.let { runCatching { it.pause(); it.flush() } } // flush frees a blocked write
+        }
     }
 
     fun resume() {
@@ -194,12 +202,18 @@ class NoisePlayer(
         val t = track
         t?.let { runCatching { it.pause(); it.flush() } }
         thread?.join(1000)
-        t?.let { runCatching { it.removeOnRoutingChangedListener(routingListener); it.release() } }
+        // Release the old track and, if the thread swapped in a new one meanwhile, that one too.
+        listOfNotNull(t, track).distinct().forEach {
+            runCatching { it.removeOnRoutingChangedListener(routingListener); it.release() }
+        }
         track = null; thread = null
     }
 
     companion object {
         const val HEARTBEAT_MS = 10 * 60 * 1000L
+
+        /** Underruns of the current track, for the status line. */
+        @Volatile var shownUnderruns = 0
 
         fun writeErrorName(n: Int) = when (n) {
             AudioTrack.ERROR_INVALID_OPERATION -> "ERROR_INVALID_OPERATION"
