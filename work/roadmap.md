@@ -10,7 +10,7 @@ The definition is approved, and no sprint has run yet. Next is M-0001 Exploratio
 ## Milestones
 
 ### M-0001 Exploration  ·  current
-**Outcome:** the stack, audio approach, test strategy and APK signing are settled, and every open question has an answer: battery-light generation, 8-hour stability on One UI, alarm audibility, notification behavior.
+**Outcome:** the public GitHub repo exists and signed CI builds are proven (pulled forward from M-0002 at sprint-0001 planning). The stack, audio approach, test strategy and APK signing are settled, and every open question has an answer: battery-light generation, 8-hour stability on One UI, alarm audibility, notification behavior.
 **Covers:** Q-0001, Q-0002, Q-0003, Q-0004, Q-0005
 **Estimate:** ~1 sprint
 
