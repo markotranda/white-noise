@@ -1,0 +1,1 @@
+I need a minimal white noise app for android. Key features, light so it's easy on the battery when it stays on all night. Gradual sound increase. An option to increase sound over a minute. Timer for when to auto stop. Play pause buttons. Different white noise options. The visuals should be dark, night, blue, soft.
