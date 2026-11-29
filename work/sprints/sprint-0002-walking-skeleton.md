@@ -1,7 +1,7 @@
 ---
 id: sprint-0002
 title: Walking skeleton
-status: planned
+status: in-progress
 focus: run items in parallel, 3 at a time
 items: [W-0004, W-0005, W-0006, W-0007]
 ---
