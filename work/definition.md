@@ -91,7 +91,7 @@ A big round button in the middle of the screen toggles playback.
 Every start of playback fades in from silence to the set volume, so it never starts with a jolt.
 
 **Behavior:**
-1. Every play (from the button, the notification, or resuming after a call per F-0009) fades the output level from silence up to the set volume. One exception: pressing play during the 1 s pause fade (F-0003) fades up from the current output level.
+1. Every play (from the button, the notification, or resuming after a call per F-0009) fades the output level from silence up to the set volume. Exceptions: pressing play during the 1 s pause fade (F-0003) fades up from the current output level; and a play within 1 minute of a pause always uses the short fade (about 3 s), even with the 1-minute toggle on.
 2. Fade length is about 3 s by default; with the fade-in toggle on it is 1 minute. A fade-in that starts above silence takes the matching share of that length (e.g. starting from half the set volume on the perceptual scale takes half the time).
 3. The fade rises in perceptually even steps (no sudden loud start followed by a slow crawl).
 4. Changing the toggle while playing takes effect on the next play; a fade already in progress keeps its length.
@@ -106,6 +106,7 @@ Every start of playback fades in from silence to the set volume, so it never sta
 2. With the toggle on, pressing play reaches the set volume in about 1 minute (55–65 s), rising smoothly with no audible steps. (F-0004.2)
 3. Turning the toggle on during a 3 s fade doesn't lengthen it; the next play uses 1 minute. (F-0004.3)
 4. Raising the volume slider midway through a 1-minute fade results in the fade ending at the new level at the original end time. (F-0004.4)
+5. With the toggle on, pausing and pressing play again within 1 minute reaches the set volume in about 3 s; after more than 1 minute paused, the 1-minute fade applies again. (F-0004.5)
 
 **Links:** S-0001, F-0003, F-0006, F-0007, F-0009, F-0013
 
@@ -346,7 +347,7 @@ Kind: event (system media notification / media session).
 - No other actions (no skip, no stop, no timer controls).
 
 **Errors:**
-- If notifications are blocked by the user, playback still works in the foreground and background. Whether the media control still appears in that case is Q-0005. On the first play, the app asks for notification permission once. Playback starts at the same time and doesn't wait for the answer.
+- If notifications are blocked by the user, playback still works in the foreground and background. The media control still appears in the shade and on the lock screen (Q-0005). On the first play, the app asks for notification permission once. Playback starts at the same time and doesn't wait for the answer.
 
 **Acceptance criteria:**
 1. While playing, the notification and lock screen show play/pause, and the noise type. (I-0001.1)
@@ -551,10 +552,12 @@ E.g. Kotlin with a low-latency/low-power audio path (AAudio/Oboe with large buff
 ### Q-0002 Can generated noise run 8 hours without glitches, and will Samsung's battery optimization kill the background playback?
 Includes whether the user must set the app's battery usage to "Unrestricted" on One UI.
 **Affects:** F-0008, NF-0002
+**Resolved:** yes. On the S24 FE (One UI, Android 17), the app played all night with the screen off at the default battery setting; no "Unrestricted" setting is needed. (W-0003 spike and v0.0.3, user check 2026-11-29)
 
 ### Q-0003 On Android 17 / One UI, does the alarm stay clearly audible over the lowered noise, or must the noise pause?
 Also: what audio focus the Samsung Clock alarm actually requests, so I-0002 can tell an alarm from a call.
 **Affects:** F-0009, F-0010, I-0002, NF-0003
+**Resolved:** the Samsung Clock alarm is clearly audible over the noise on the S24 FE, even at full noise level (v0.0.3 doesn't duck yet), so the noise doesn't need to pause for alarms; ducking per F-0010 stays. The exact focus type the alarm requests isn't recorded yet; M-0004's focus handling logs it and tells a call from an alarm by the audio mode. (user check 2026-11-29)
 
 ### Q-0004 How should the release workflow sign the APK so updates install over the previous version?
 E.g. a base64 keystore in GitHub secrets decoded at build time.
@@ -564,3 +567,4 @@ E.g. a base64 keystore in GitHub secrets decoded at build time.
 ### Q-0005 Does the media notification still appear when notification permission is denied?
 On Android 13+, media-session notifications may be exempt from the notification permission. The answer decides whether I-0001's control survives a denied permission, and whether the app needs to ask at all.
 **Affects:** I-0001, NF-0003
+**Resolved:** yes. With notification permission denied, the media control still appears in the shade and on the lock screen. The app asks once on first play and doesn't depend on the answer. (v0.0.3, user check 2026-11-29)

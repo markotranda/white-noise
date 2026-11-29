@@ -2,7 +2,7 @@
 id: N-0011
 title: On-device checks deferred from the spike demo
 kind: question
-status: open
+status: dismissed
 priority: high
 seen_in: sprint-0001
 created: 2026-11-29
@@ -23,3 +23,6 @@ Deferred by the user at the sprint-0001 review. M-0001 can't be `done` until the
 
 ## Seen again
 - 2026-11-29, during W-0008: if -24 dB(K) is too quiet at the ear check, raising `TARGET_DBK` by more than about 1.4 dB takes brown's 8-hour peak past the -1 dBFS margin. The remedy is to raise the brown corner from 20 Hz to 30-40 Hz first, then the target, and recompute the raw-level constants.
+
+## Handled
+2026-11-29: the user ran the checks. Overnight run, alarm and notification-denied checks all passed. Q-0002, Q-0003 and Q-0005 are resolved in the definition. Closed as handled (no items needed).
