@@ -7,8 +7,9 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
+        android:name=".SpikeApp"
         android:allowBackup="false"
-        android:label="White Noise"
+        android:label="White Noise spike"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
         <activity
             android:name=".MainActivity"

@@ -127,7 +127,10 @@ jobs:
           echo "$badging"
           [[ "$badging" == *"versionCode='$WANT_CODE'"* && "$badging" == *"versionName='$WANT_NAME'"* ]] \
             || { echo "::error::APK version does not match the tag"; exit 1; }
-          "$BT/aapt2" dump permissions "$ASSET"
+          "$BT/aapt2" dump permissions "$ASSET" | tee perms.txt
+          if grep -qE "android\.permission\.(INTERNET|ACCESS_NETWORK_STATE)'" perms.txt; then
+            echo "::error::APK requests a network permission (NF-0003.1)"; exit 1
+          fi
           sha256sum "$ASSET" | tee "$ASSET.sha256"
           ls -l "$ASSET"
 

@@ -65,5 +65,4 @@ android {
 
 dependencies {
     testImplementation(libs.junit)
-    testImplementation("org.robolectric:robolectric:4.18.1") // probe only
 }
