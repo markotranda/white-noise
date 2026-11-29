@@ -63,4 +63,11 @@ object Playback {
         StoredNoiseType.PINK -> NoiseType.PINK
         StoredNoiseType.BROWN -> NoiseType.BROWN
     }
+
+    /** The way back, for the screen to save the picked type (F-0013). */
+    internal fun NoiseType.toStored(): StoredNoiseType = when (this) {
+        NoiseType.WHITE -> StoredNoiseType.WHITE
+        NoiseType.PINK -> StoredNoiseType.PINK
+        NoiseType.BROWN -> StoredNoiseType.BROWN
+    }
 }

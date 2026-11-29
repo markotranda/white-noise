@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Speaker icon beside the volume slider (F-0007). Decorative. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/text_secondary"
+        android:pathData="M4,9.5L4,14.5A1,1 0,0 0,5 15.5L8,15.5L12.3,19.3C12.9,19.8 13.8,19.4 13.8,18.6L13.8,5.4C13.8,4.6 12.9,4.2 12.3,4.7L8,8.5L5,8.5A1,1 0,0 0,4 9.5ZM16.3,8.2C17.4,9.2 18,10.5 18,12C18,13.5 17.4,14.8 16.3,15.8L15.2,14.6C15.9,13.9 16.3,13 16.3,12C16.3,11 15.9,10.1 15.2,9.4Z" />
+</vector>

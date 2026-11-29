@@ -2,12 +2,35 @@
 <resources>
     <!-- Always dark (S-0001.4): a fixed dark parent, not DayNight, and plain Material
          rather than DeviceDefault so vendor styling (One UI) cannot change it. The window background is
-         the navy from the first frame, and the system bars keep light icons over it. -->
+         the navy from the first frame, and the system bars keep light icons over it. The control and
+         text colours are the S-0001 palette, so no Material default (white text, a near-white
+         switch thumb, teal) can show up anywhere (S-0001.2). -->
     <style name="Theme.WhiteNoise" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/background</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
         <!-- No translucent scrim behind 3-button navigation: the bars blend into the navy (S-0001). -->
         <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorPrimary">@color/accent</item>
+        <item name="android:colorControlNormal">@color/text_secondary</item>
+        <item name="android:colorControlActivated">@color/accent</item>
+        <item name="android:colorControlHighlight">@color/ripple</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+    </style>
+
+    <!-- A noise type button (F-0002): a rounded pill, no radio circle. -->
+    <style name="TypePill">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">@dimen/touch_target</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minWidth">@dimen/touch_target</item>
+        <item name="android:background">@drawable/bg_type_pill</item>
+        <item name="android:button">@null</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/type_pill_text</item>
+        <item name="android:textSize">@dimen/text_size</item>
+        <item name="android:saveEnabled">false</item>
     </style>
 </resources>

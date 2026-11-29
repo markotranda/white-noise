@@ -39,6 +39,30 @@ class MainActivityLaunchTest {
         }
     }
 
+    // Never presses play: that would start the foreground service and maybe the permission dialog.
+    @Test
+    fun showsTheFiveControls() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
+            scenario.onActivity { activity ->
+                val controls = mapOf(
+                    "type_picker" to R.id.type_picker,
+                    "play_pause" to R.id.play_pause,
+                    "timer" to R.id.timer,
+                    "volume" to R.id.volume,
+                    "fade_in" to R.id.fade_in,
+                )
+                for ((name, id) in controls) {
+                    val view = activity.findViewById<View>(id)
+                    assertNotNull("$name is missing", view)
+                    assertTrue("$name is not shown", view.isShown)
+                }
+            }
+        }
+    }
+
     @Test
     fun installedUnderAppId() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The timer display's rounded pill (S-0001). Static for now; it becomes tappable in M-0004. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="@dimen/pill_radius" />
+    <solid android:color="@color/surface" />
+</shape>

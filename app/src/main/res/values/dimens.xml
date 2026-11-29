@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- S-0001.7: the play button is the largest element (>= 96 dp); every other target >= 48 dp. -->
+    <dimen name="play_button_size">144dp</dimen>
+    <dimen name="touch_target">48dp</dimen>
+    <dimen name="pill_radius">24dp</dimen>
+    <dimen name="screen_side_padding">32dp</dimen>
+    <dimen name="section_gap">32dp</dimen>
+    <dimen name="pill_gap">8dp</dimen>
+    <dimen name="text_size">16sp</dimen>
+</resources>

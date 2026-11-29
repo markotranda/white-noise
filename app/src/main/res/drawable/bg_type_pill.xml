@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A noise type button (F-0002): a rounded pill, filled with the accent when selected. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/ripple">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/pill_radius" />
+            <solid android:color="@color/type_pill_fill" />
+        </shape>
+    </item>
+</ripple>

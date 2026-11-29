@@ -7,9 +7,12 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.FrameLayout
+import io.github.markotranda.whitenoise.playback.Playback
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -19,8 +22,19 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [37])
 class MainActivityTest {
-    private val activity: MainActivity =
-        Robolectric.buildActivity(MainActivity::class.java).setup().get()
+    private lateinit var activity: MainActivity
+
+    // Playback is a process singleton: start and end each test without a controller (W-0012).
+    @Before
+    fun setUp() {
+        Playback.reset()
+        activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+    }
+
+    @After
+    fun tearDown() {
+        Playback.reset()
+    }
 
     private fun contentView(): View =
         activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)

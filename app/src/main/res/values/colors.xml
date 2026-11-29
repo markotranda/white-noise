@@ -1,7 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The S-0001 palette: near-black navy and soft, muted blues. Nothing above 75% HSL lightness
+     (S-0001.2); the HSL lightness of each colour is in its comment. -->
 <resources>
-    <!-- S-0001: near-black navy background (HSL lightness 8%, cap 10%). -->
+    <!-- Near-black navy background (8%, cap 10%). -->
     <color name="background">#0A1020</color>
-    <!-- S-0001: soft, muted blue for icons and controls (HSL lightness 64%, cap 75%). -->
+    <!-- Soft, muted blue: the selected type pill, the slider and the switch when on (64%). -->
     <color name="accent">#7F9CC9</color>
+    <!-- Unselected pills and the timer pill (16%). -->
+    <color name="surface">#16213A</color>
+    <!-- The play button's disc (22%). -->
+    <color name="play_button">#1E2E50</color>
+    <!-- Slider track and switch track when off (26%). -->
+    <color name="track">#2A3A5C</color>
+    <!-- Switch track when on (38%). -->
+    <color name="track_on">#3E5683</color>
+    <!-- Main text and the play/pause icon (72%). -->
+    <color name="text_primary">#9FB0CF</color>
+    <color name="icon">#9FB0CF</color>
+    <!-- Secondary text, decorative icons, the switch thumb when off (54%). -->
+    <color name="text_secondary">#6F82A6</color>
+    <!-- Text on the accent fill (8%). -->
+    <color name="on_accent">#0A1020</color>
+    <!-- Tap ripple: the accent at 20% alpha (64% before alpha). -->
+    <color name="ripple">#337F9CC9</color>
 </resources>

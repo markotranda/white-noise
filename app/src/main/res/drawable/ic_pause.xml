@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pause icon for the main button (F-0003): two rounded bars. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="56dp"
+    android:height="56dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/icon"
+        android:pathData="M7.5,5L9.5,5A1,1 0,0 1,10.5 6L10.5,18A1,1 0,0 1,9.5 19L7.5,19A1,1 0,0 1,6.5 18L6.5,6A1,1 0,0 1,7.5 5ZM14.5,5L16.5,5A1,1 0,0 1,17.5 6L17.5,18A1,1 0,0 1,16.5 19L14.5,19A1,1 0,0 1,13.5 18L13.5,6A1,1 0,0 1,14.5 5Z" />
+</vector>
