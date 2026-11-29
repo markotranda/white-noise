@@ -19,6 +19,11 @@ env:
   BUILD_TOOLS: 36.0.0
   EMULATOR_API: 33                   # Android 13, the minimum version (NF-0004.3)
 
+# Gradle is cached with actions/cache, not gradle/actions/setup-gradle: setup-gradle's default
+# cache provider is proprietary (N-0020). The cache key is the same here and in release.yml
+# (hashFiles paths are relative to the workspace, so both assume the Gradle project is at the root).
+# Only the check job on main writes the Gradle cache; every other job and branch only restores it.
+
 defaults:
   run:
     shell: bash               # explicit bash = -eo pipefail (the implicit default has no pipefail)
@@ -36,8 +41,26 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      # Caches Gradle; writes the cache only from the default branch, other branches read it.
-      - uses: gradle/actions/setup-gradle@v6
+      - name: Validate Gradle wrapper
+        run: |
+          ver=$(sed -n 's/^distributionUrl=.*gradle-\([0-9][0-9A-Za-z.-]*\)-\(bin\|all\)\.zip$/\1/p' gradle/wrapper/gradle-wrapper.properties)
+          [[ -n "$ver" ]] || { echo "::error::No Gradle version in gradle-wrapper.properties"; exit 1; }
+          want=$(curl -fsSL --retry 3 "https://services.gradle.org/distributions/gradle-$ver-wrapper.jar.sha256")
+          got=$(sha256sum gradle/wrapper/gradle-wrapper.jar | awk '{print $1}')
+          if [[ "$got" != "$want" ]]; then
+            echo "::error::Gradle wrapper jar checksum $got != official $want for Gradle $ver"; exit 1
+          fi
+          echo "Gradle $ver wrapper jar OK ($got)"
+
+      - name: Restore Gradle cache
+        id: gradle-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', 'gradle/libs.versions.toml', '**/*.gradle.kts') }}
+          restore-keys: gradle-${{ runner.os }}-
 
       - name: Install Android SDK packages
         run: |
@@ -46,6 +69,22 @@ jobs:
 
       - name: Unit tests, lint, debug APK
         run: ./gradlew testDebugUnitTest lint assembleDebug --no-configuration-cache
+
+      - name: Prepare Gradle cache
+        if: github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
+        run: |
+          ./gradlew --stop
+          find ~/.gradle/caches -name '*.lock' -delete
+          rm -f ~/.gradle/caches/*/gc.properties
+
+      - name: Save Gradle cache
+        if: github.ref == 'refs/heads/main' && steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
       - name: Upload reports
         if: failure()
@@ -67,7 +106,25 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - uses: gradle/actions/setup-gradle@v6
+      - name: Validate Gradle wrapper
+        run: |
+          ver=$(sed -n 's/^distributionUrl=.*gradle-\([0-9][0-9A-Za-z.-]*\)-\(bin\|all\)\.zip$/\1/p' gradle/wrapper/gradle-wrapper.properties)
+          [[ -n "$ver" ]] || { echo "::error::No Gradle version in gradle-wrapper.properties"; exit 1; }
+          want=$(curl -fsSL --retry 3 "https://services.gradle.org/distributions/gradle-$ver-wrapper.jar.sha256")
+          got=$(sha256sum gradle/wrapper/gradle-wrapper.jar | awk '{print $1}')
+          if [[ "$got" != "$want" ]]; then
+            echo "::error::Gradle wrapper jar checksum $got != official $want for Gradle $ver"; exit 1
+          fi
+          echo "Gradle $ver wrapper jar OK ($got)"
+
+      - name: Restore Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', 'gradle/libs.versions.toml', '**/*.gradle.kts') }}
+          restore-keys: gradle-${{ runner.os }}-
 
       - name: Install Android SDK packages
         run: |

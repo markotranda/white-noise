@@ -97,9 +97,19 @@ Every check runs before anything is published, so a failed run leaves no release
 3. A `v*` tag's commit is on `origin/main`.
 4. Unit tests and lint pass (`testDebugUnitTest lint`; lint warnings count as errors).
 5. Gradle's signing validation passes (`assembleRelease` fails without a complete key).
-6. The APK has exactly one signer, and its certificate SHA-256 is the pinned `WN_CERT_SHA256` in the workflow (`b9dea39e…1ad907`). An APK signed with any other key is refused.
+6. The APK has exactly one signer, and its certificate SHA-256 is the pinned `WN_CERT_SHA256` in the workflow (`b9dea39e…1ad907`). An APK signed with any other key is refused. The check reads both `apksigner` output formats (build-tools 36 and 37).
 7. The APK's application ID, version name and version code match the tag.
 8. The APK requests neither `INTERNET` nor `ACCESS_NETWORK_STATE`.
+9. The APK is at most 10 MB (`MAX_APK_BYTES`, 10,000,000 bytes).
+
+### Check a release
+
+```sh
+gh release view v1.2.3 -R markotranda/white-noise
+gh release download v1.2.3 -R markotranda/white-noise -D /tmp/wn && cd /tmp/wn && sha256sum -c *.sha256
+```
+
+`-R markotranda/white-noise` is needed whenever `gh release` runs outside the repo's checkout; without it `gh` fails with "not a git repository".
 
 In run logs, asset names show as `***-<X.Y.Z>.apk` and the repo as `markotranda/***`: the key alias secret is `white-noise`, and GitHub masks every occurrence of a secret value. That is cosmetic; the release itself shows the real names.
 

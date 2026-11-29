@@ -23,6 +23,7 @@ env:
   # any other signer fails the run, so a release can never ship with a different key.
   WN_CERT_SHA256: b9dea39e6aea2aa8106cb740144949e9c65d8f17de26d2733e8bef226c1ad907
   BUILD_TOOLS: 36.0.0
+  MAX_APK_BYTES: 10000000       # NF-0006.1: the release APK is 10 MB or smaller
 
 defaults:
   run:
@@ -110,9 +111,29 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - uses: gradle/actions/setup-gradle@v6
+      # Not gradle/actions/setup-gradle: its default cache provider is proprietary (N-0020).
+      - name: Validate Gradle wrapper
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          ver=$(sed -n 's/^distributionUrl=.*gradle-\([0-9][0-9A-Za-z.-]*\)-\(bin\|all\)\.zip$/\1/p' gradle/wrapper/gradle-wrapper.properties)
+          [[ -n "$ver" ]] || { echo "::error::No Gradle version in gradle-wrapper.properties"; exit 1; }
+          want=$(curl -fsSL --retry 3 "https://services.gradle.org/distributions/gradle-$ver-wrapper.jar.sha256")
+          got=$(sha256sum gradle/wrapper/gradle-wrapper.jar | awk '{print $1}')
+          if [[ "$got" != "$want" ]]; then
+            echo "::error::Gradle wrapper jar checksum $got != official $want for Gradle $ver"; exit 1
+          fi
+          echo "Gradle $ver wrapper jar OK ($got)"
+
+      # Read-only: a release build never writes a cache. ci.yml writes it from main, with the
+      # same key (hashFiles paths are workspace-relative: keep them in sync if PROJECT_DIR moves).
+      - name: Restore Gradle cache
+        uses: actions/cache/restore@v6
         with:
-          cache-read-only: true
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', 'gradle/libs.versions.toml', '**/*.gradle.kts') }}
+          restore-keys: gradle-${{ runner.os }}-
 
       - name: Install Android SDK packages
         run: |
@@ -152,7 +173,7 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/release.p12"
 
-      - name: Verify signer, package, version and permissions
+      - name: Verify signer, package, version, permissions and size
         env:
           APK_IN: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/release/app-release.apk
           ASSET: ${{ steps.ver.outputs.asset }}
@@ -163,8 +184,17 @@ jobs:
           BT="$ANDROID_HOME/build-tools/$BUILD_TOOLS"
           cp "$APK_IN" "$ASSET"
           "$BT/apksigner" verify --verbose --print-certs "$ASSET" | tee verify.txt
+          # Exactly one signer, with the pinned certificate. Digest lines differ by build-tools:
+          #   36: "Signer #1 certificate SHA-256 digest: ..."
+          #   37: "V2 Signer: certificate ...", "V3.0 Signer: ...", "V2 Signer #1: ..." (several signers)
+          # 37 may list the same signer once per scheme, so compare the unique digests.
+          count=$(sed -n 's/^Number of signers: //p' verify.txt)
+          if [[ "$count" != "1" ]]; then
+            echo "::error::Expected exactly one signer, apksigner reports '$count'"; exit 1
+          fi
           # || true: with no matching line, fall through to the explicit mismatch error below.
-          digests=$( { grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' verify.txt || true; } | awk '{print $NF}')
+          digests=$( { grep -E '^(Signer #[0-9]+|V[0-9]+(\.[0-9]+)? Signer( #[0-9]+)?:) certificate SHA-256 digest:' verify.txt || true; } \
+            | awk '{print $NF}' | sort -u)
           if [[ "$digests" != "$WN_CERT_SHA256" ]]; then
             echo "::error::Signer digest(s) '$digests' != pinned $WN_CERT_SHA256"; exit 1
           fi
@@ -180,8 +210,12 @@ jobs:
           if grep -qE "android\.permission\.(INTERNET|ACCESS_NETWORK_STATE)'" perms.txt; then
             echo "::error::APK requests a network permission (NF-0003.1)"; exit 1
           fi
+          size=$(stat -c %s "$ASSET")
+          if (( size > MAX_APK_BYTES )); then
+            echo "::error::APK is $size bytes, over the $MAX_APK_BYTES-byte limit (NF-0006.1)"; exit 1
+          fi
+          echo "APK size: $size bytes (limit $MAX_APK_BYTES)"
           sha256sum "$ASSET" | tee "$ASSET.sha256"
-          ls -l "$ASSET"
 
       - name: Publish GitHub release
         env:
