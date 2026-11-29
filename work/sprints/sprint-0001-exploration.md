@@ -1,7 +1,7 @@
 ---
 id: sprint-0001
 title: "Exploration: stack, audio, signing, device behavior"
-status: planned
+status: in-progress
 items: [W-0001, W-0002, W-0003]
 ---
 
