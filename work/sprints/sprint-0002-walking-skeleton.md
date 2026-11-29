@@ -1,9 +1,10 @@
 ---
 id: sprint-0002
 title: Walking skeleton
-status: in-progress
+status: review
 focus: run items in parallel, 3 at a time
 items: [W-0004, W-0005, W-0006, W-0007]
+end_commit: a66e203c2336db084139dda8e9c74b7ed7e9b1cf
 ---
 
 ## Goal
