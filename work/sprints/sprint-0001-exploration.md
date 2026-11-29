@@ -74,3 +74,6 @@ Skipped: no code was merged into main this sprint. The diff from the start of th
   - the version doesn't match the tag
 
   The version code is X*1000000 + Y*1000 + Z. `v*` tags make releases and `spike-v*` tags make pre-releases (with an `.spike` app ID suffix). Five builds shared the certificate `b9dea39e…1ad907`.
+
+### Verdicts
+- **Q-0001, Q-0004:** resolved in the definition with the user's OK. DL-0001 behavior now states the version code formula (2) and `spike-v*` pre-releases (5).
