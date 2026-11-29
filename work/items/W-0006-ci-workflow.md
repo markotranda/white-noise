@@ -2,7 +2,7 @@
 id: W-0006
 title: CI on every push, with unit tests, lint and an Android 13 emulator smoke test
 type: build
-status: in-progress
+status: done
 effort: low
 priority: normal
 sprint: sprint-0002
@@ -68,3 +68,25 @@ The instrumented test uses AndroidX Test (`ActivityScenario` + `AndroidJUnit4`),
 - AGP may need `android.useAndroidX=true` for AndroidX test libs; if so, add it to `gradle.properties` and say so in the Result.
 - Lint's version checks might flag the test deps; if so, follow N-0013 (disable the version-check IDs) and say so.
 
+## Result
+
+Branch `w/W-0006-ci-workflow` (4 commits). **Green run:** https://github.com/markotranda/white-noise/actions/runs/46301594431 (both jobs, about 3.5 minutes).
+
+- **`.github/workflows/ci.yml`:** runs on pushes to every branch (not tags, which go to `release.yml`), on pull requests and on `workflow_dispatch`. Two parallel jobs on `ubuntu-latest`, each installing `platforms;android-37.2` and `build-tools;36.0.0` and running Gradle with `--no-configuration-cache`:
+  - **check:** `./gradlew testDebugUnitTest lint assembleDebug`; uploads the reports on failure.
+  - **emulator:** enables KVM, caches the AVD snapshot, and uses `reactivecircus/android-emulator-runner@v2` (API 33, `default`, x86_64) to run `./gradlew connectedDebugAndroidTest`, which installs the debug APK and the test APK.
+  - The Gradle cache comes from `setup-gradle` (written only from main). `permissions: contents: read`. Superseded runs on the same ref are cancelled.
+- **`MainActivityLaunchTest`** (`app/src/androidTest/...`), written by a separate test agent from the Interface:
+  - `launchesAndShowsScreen`: the activity reaches RESUMED, and `R.id.root` is shown, has a non-zero size and has the navy background.
+  - `installedUnderAppId`: the installed package is `io.github.markotranda.whitenoise`.
+- **`app/build.gradle.kts` (W-0004's file), minimal change:** `testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"` plus `androidTestImplementation` for `androidx.test:runner` 1.7.0 and `androidx.test.ext:junit` 1.3.0. Both versions are in `gradle/libs.versions.toml`. They are test-APK only; the app's runtime classpath is unchanged (NF-0003.2). Both libraries are Apache-2.0, as is the emulator runner action (NF-0005.1).
+
+**Checks:**
+- Locally: `./gradlew assembleDebugAndroidTest testDebugUnitTest lint assembleDebug --no-configuration-cache` passes, and lint stays clean with the new deps.
+- **Red check:** a temporary commit set the background to black. Run https://github.com/markotranda/white-noise/actions/runs/46298317654 failed in both jobs. On the API 33 emulator, `launchesAndShowsScreen` failed with `expected:<-16117728> but was:<-16777216>`. The next commit reverted the change and gave the green run above.
+
+**Deviations from the plan:** none. `android.useAndroidX` was not needed, and lint's version checks did not fire. The first two runs missed the AVD cache: the red run failed, and `actions/cache` saves only after a successful job. The green run saved `avd-33-default-x86_64`, so later runs skip creating the AVD.
+
+
+## Merge note
+Touched files outside its declared `files`: `app/build.gradle.kts` and `gradle/libs.versions.toml` (instrumented-test runner and deps, as the item allowed). Listed for the sprint review.
