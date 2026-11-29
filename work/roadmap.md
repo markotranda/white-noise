@@ -5,7 +5,7 @@ updated: 2026-11-29
 # White Noise: Roadmap
 
 ## Where we are
-sprint-0001 built M-0001 Exploration. The stack and audio approach (Q-0001) and APK signing (Q-0004) are settled. The public repo and signed CI builds exist. The spike demo passed on playback and notifications. Next is M-0002 Walking skeleton. M-0001 finishes when the deferred on-device checks (N-0011), which the user runs alongside, answer Q-0002 (8-hour stability), Q-0003 (alarm) and Q-0005 (notification with permission denied).
+sprint-0002 built M-0002 Walking skeleton. Pushing a `v*` tag on main builds a signed APK of the empty dark-screen app and attaches it to a GitHub release; v0.0.1 and v0.0.2 are out. CI runs tests, lint and an Android 13 emulator launch on every push. M-0002 is done once the install-over check on the S24 FE passes. M-0001 still waits on the spike's phone checks (N-0011) for Q-0002, Q-0003 and Q-0005. Verdicts pending.
 
 ## Milestones
 
@@ -17,7 +17,7 @@ sprint-0001 built M-0001 Exploration. The stack and audio approach (Q-0001) and 
 ### M-0002 Walking skeleton  ·  current
 **Outcome:** pushing a version tag builds a signed APK of an empty dark-screen app and attaches it to a GitHub release. It sideloads onto the S24 FE, and the next release installs over it. The app has no network permission.
 **Covers:** DL-0001, DL-0002, DL-0003, NF-0003, NF-0004, NF-0005
-**Estimate:** ~1 sprint
+**Sprints:** sprint-0002
 
 ### M-0003 Bedtime noise  ·  later
 **Outcome:** open the app, pick white, pink or brown and a volume, and press play: it fades in, keeps playing with the screen locked, can be paused from the lock screen, and remembers your settings.
