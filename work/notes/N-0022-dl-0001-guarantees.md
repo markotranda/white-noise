@@ -2,10 +2,11 @@
 id: N-0022
 title: Write the release workflow's extra guarantees into DL-0001
 kind: change
-status: open
+status: applied
 priority: normal
 seen_in: sprint-0002
 created: 2026-11-29
+applied_to: [DL-0001, DL-0002]
 ---
 
 ## Problem

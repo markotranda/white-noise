@@ -46,7 +46,7 @@ The user picks white, pink or brown. Exactly one is selected at any time.
 
 **Behavior:**
 1. While paused, selecting a type only changes the selection; the next play uses it.
-2. While playing, selecting a different type crossfades from the old noise to the new one over about 1 s, at the current output level, without restarting playback or any fade.
+2. While playing, selecting a different type crossfades from the old noise to the new one over about 1 s, at the current output level, without restarting playback or any fade. The crossfade is linear (gains a and 1−a), so the sum never exceeds either type's peak and brown can't clip.
 3. If a fade-in or the timer fade-out is in progress, the crossfade happens and the fade continues undisturbed.
 4. Selecting the already-selected type does nothing.
 5. The selection is remembered (F-0013).
@@ -447,7 +447,7 @@ The phone and Android versions the app runs on.
 No paid tools or services are needed to build or ship the app.
 
 **Acceptance criteria:**
-1. Every build tool, library and service used is free and open-source, except the user's own GitHub account and its free Actions minutes. (NF-0005.1)
+1. Every build tool, library and service used is free and open-source, except the user's own GitHub account and its free Actions minutes, and the Android SDK platform and build-tools (free, under the Android SDK License, no account needed). (NF-0005.1)
 2. Building the APK needs no paid service or account other than GitHub. (NF-0005.2)
 
 ### NF-0006 APK size
@@ -475,6 +475,10 @@ The code lives in a repo on the user's GitHub. A GitHub Actions workflow builds 
 3. It creates the GitHub release for that tag (or uses it if it exists) and attaches the APK.
 4. If the build fails, no APK is attached and the workflow run shows the failure.
 5. A tag of the form `spike-v<X.Y.Z>` builds the same way, but creates a pre-release, and the APK's application ID gets a `.spike` suffix, so it installs next to the real app.
+6. A `v*` tag whose commit isn't on main fails the run; `spike-v*` tags are exempt.
+7. Tags must be strict `X.Y.Z`: no leading zeros, Y and Z at most 999 (so version codes never overlap), and not 0.0.0.
+8. Before publishing, the workflow checks the APK's application ID and version against the tag, and that it requests no network permission.
+9. The release carries a `.sha256` checksum file next to the APK, and GitHub's generated release notes.
 
 **Acceptance criteria:**
 1. Pushing a `v<X.Y.Z>` tag produces a GitHub release with the APK attached, without any manual step. (DL-0001.1)
@@ -490,6 +494,7 @@ Release APKs are signed with one stable key, so each update installs over the pr
 1. The keystore and its passwords are kept in GitHub secrets, never in the repo.
 2. Every release is signed with the same key.
 3. If the secrets are missing, the workflow fails instead of producing an unsigned or debug-signed APK.
+4. The workflow pins the release certificate's SHA-256 digest and refuses any APK signed with a different or additional certificate.
 
 **Acceptance criteria:**
 1. The repo contains no keystore or passwords. (DL-0002.1)

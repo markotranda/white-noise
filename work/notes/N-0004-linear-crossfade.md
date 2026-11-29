@@ -2,10 +2,11 @@
 id: N-0004
 title: F-0002's crossfade must be linear to avoid clipping brown
 kind: change
-status: draft
+status: applied
 priority: normal
 seen_in: W-0001
 created: 2026-11-29
+applied_to: [F-0002]
 ---
 
 ## Problem

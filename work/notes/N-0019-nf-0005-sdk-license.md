@@ -2,10 +2,11 @@
 id: N-0019
 title: NF-0005.1 should allow the Android SDK's free but proprietary license
 kind: change
-status: open
+status: applied
 priority: normal
 seen_in: sprint-0002
 created: 2026-11-29
+applied_to: [NF-0005]
 ---
 
 ## Problem
