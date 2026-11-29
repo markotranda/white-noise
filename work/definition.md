@@ -472,9 +472,9 @@ The code lives in a repo on the user's GitHub. A GitHub Actions workflow builds 
 **Behavior:**
 1. Pushing a tag of the form `v<X.Y.Z>` triggers the workflow.
 2. It builds a signed release APK (DL-0002), with the version name taken from the tag and a version code that increases with each release: X*1000000 + Y*1000 + Z for `v<X.Y.Z>`.
-5. A tag of the form `spike-v<X.Y.Z>` builds the same way, but creates a pre-release, and the APK's application ID gets a `.spike` suffix, so it installs next to the real app.
 3. It creates the GitHub release for that tag (or uses it if it exists) and attaches the APK.
 4. If the build fails, no APK is attached and the workflow run shows the failure.
+5. A tag of the form `spike-v<X.Y.Z>` builds the same way, but creates a pre-release, and the APK's application ID gets a `.spike` suffix, so it installs next to the real app.
 
 **Acceptance criteria:**
 1. Pushing a `v<X.Y.Z>` tag produces a GitHub release with the APK attached, without any manual step. (DL-0001.1)
