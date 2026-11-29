@@ -339,6 +339,7 @@ class PlaybackService : Service() {
 
     override fun onDestroy() {
         log("service destroyed")
+        main.removeCallbacksAndMessages(null) // no late notification check after stop
         player.stop()
         releaseWakeLock()
         abandonFocus()

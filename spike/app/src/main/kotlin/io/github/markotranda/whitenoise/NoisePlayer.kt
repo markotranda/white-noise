@@ -146,8 +146,8 @@ class NoisePlayer(
                         val nt = createTrack()
                         if (nt == null) { log("re-creating AudioTrack failed, stopping"); fail(); break }
                         track = nt
-                        underruns = 0 // the new track counts from zero
-                        log("AudioTrack re-created after dead object")
+                        log("AudioTrack re-created after dead object; underruns reset (was $underruns)")
+                        underruns = 0; shownUnderruns = 0 // the new track counts from zero
                         synchronized(lock) { primePending = true }
                         continue
                     }
