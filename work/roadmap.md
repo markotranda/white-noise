@@ -5,16 +5,16 @@ updated: 2026-11-29
 # White Noise: Roadmap
 
 ## Where we are
-sprint-0001 built M-0001 Exploration. The stack and audio approach (Q-0001) and APK signing (Q-0004) are settled. The public repo and signed CI builds exist. The spike demo passed on playback and notifications. M-0001 stays current until the deferred on-device checks (N-0011) answer Q-0002 (8-hour stability), Q-0003 (alarm) and Q-0005 (notification with permission denied).
+sprint-0001 built M-0001 Exploration. The stack and audio approach (Q-0001) and APK signing (Q-0004) are settled. The public repo and signed CI builds exist. The spike demo passed on playback and notifications. Next is M-0002 Walking skeleton. M-0001 finishes when the deferred on-device checks (N-0011), which the user runs alongside, answer Q-0002 (8-hour stability), Q-0003 (alarm) and Q-0005 (notification with permission denied).
 
 ## Milestones
 
-### M-0001 Exploration  ·  current
+### M-0001 Exploration  ·  waiting on device checks
 **Outcome:** the public GitHub repo exists and signed CI builds are proven (pulled forward from M-0002 at sprint-0001 planning). The stack, audio approach, test strategy and APK signing are settled, and every open question has an answer: battery-light generation, 8-hour stability on One UI, alarm audibility, notification behavior.
 **Covers:** Q-0001, Q-0002, Q-0003, Q-0004, Q-0005
 **Sprints:** sprint-0001
 
-### M-0002 Walking skeleton  ·  next
+### M-0002 Walking skeleton  ·  current
 **Outcome:** pushing a version tag builds a signed APK of an empty dark-screen app and attaches it to a GitHub release. It sideloads onto the S24 FE, and the next release installs over it. The app has no network permission.
 **Covers:** DL-0001, DL-0002, DL-0003, NF-0003, NF-0004, NF-0005
 **Estimate:** ~1 sprint
