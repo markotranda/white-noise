@@ -2,7 +2,7 @@
 id: W-0013
 title: CI hygiene for setup-gradle's license, the 10 MB guard, apksigner formats and a README tip
 type: build
-status: planned
+status: done
 effort: low
 priority: normal
 sprint: sprint-0003
@@ -63,7 +63,7 @@ Local harness from W-0005, in the scratchpad: run it on the new `release.yml`, u
 - Size: with `MAX_APK_BYTES=1000` the step fails with the size error. With `MAX_APK_BYTES` equal to the APK's size it passes (the boundary is inclusive).
 - Signer with `BUILD_TOOLS=37.0.0`: the throwaway-signed APK passes, a wrong pin fails, and a two-signer APK fails. The two-signer APK is re-signed from `normal.apk` with `apksigner --next-signer` and a second throwaway key.
 - Signer with `BUILD_TOOLS=36.0.0`: the two-signer APK fails, and a v3-signed APK passes.
-- The existing 37 cases still pass.
+- W-0005's existing cases still pass.
 
 Red check: the old verify step must fail the 37-format pass case and the size case. Running the old `release.yml` through the new cases shows this.
 
@@ -84,3 +84,47 @@ On Actions:
 ### Risks
 - The first runs miss the Gradle cache (new key format) and are slower. The cache is written only after a run on main, so the branch runs stay cold.
 - services.gradle.org being down fails the wrapper check, but `gradlew` would then fail to download Gradle anyway.
+
+## Result
+
+Branch `w/W-0013-ci-hygiene` has 2 commits that change only `.github/workflows/ci.yml`, `.github/workflows/release.yml` and `README.md`.
+
+**N-0020, license findings:**
+- `gradle/actions` is MIT except for the bundled **`gradle-actions-caching`** component. That component is proprietary and covered by the Gradle Technologies Terms of Use. It is the **default** (`enhanced`) cache provider of `setup-gradle@v6`. `cache-provider: basic` is MIT, but the action still ships the proprietary code.
+- Sources:
+  - https://github.com/gradle/actions/blob/main/LICENSE ("vendor-included component, 'gradle-actions-caching', which is Proprietary")
+  - https://github.com/gradle/actions/blob/main/DISTRIBUTION.md (component map: Enhanced Caching = Proprietary, Closed)
+  - https://github.com/gradle/actions/blob/main/docs/setup-gradle.md#selecting-a-cache-provider
+  - https://gradle.com/legal/gradle-technologies-terms-of-use/
+- So `setup-gradle` is removed from both workflows. In its place:
+  - Gradle caching uses `actions/cache` (MIT) on `~/.gradle/caches` and `~/.gradle/wrapper`, with one key in both files. Only `ci.yml`'s check job on `main` saves the cache (`actions/cache/save`, after stopping the daemon and removing lock files). The emulator job and `release.yml` only restore it.
+  - A new `Validate Gradle wrapper` step in all three jobs replaces setup-gradle's wrapper validation. It compares `gradle-wrapper.jar` with `services.gradle.org/.../gradle-<ver>-wrapper.jar.sha256`. It passes for 9.9.3 and fails for a tampered copy (tested locally).
+- No action in CI is non-free now. The only non-OSS parts are the SDK platform and build-tools, which NF-0005.1 allows.
+
+**N-0021, size:** `MAX_APK_BYTES: 10000000`. The verify step, renamed `Verify signer, package, version, permissions and size`, fails with `APK is <n> bytes, over the <limit>-byte limit (NF-0006.1)` before anything is published. The APK is 24,838 bytes today.
+
+**N-0017, signer:**
+- The digest pattern matches `Signer #n certificate …` (build-tools 36) as well as `V2 Signer: …`, `V3.0 Signer: …` and `V2 Signer #n: …` (37, as observed locally).
+- Exactly one signer means `Number of signers: 1` and a single unique digest equal to the pin. Unique, because 37 may print one line per scheme.
+
+**N-0018, README:** item 6 of the check list mentions both formats. A new item 9 covers the 10 MB limit. A new "Check a release" subsection shows `gh release view`/`download` with `-R markotranda/white-noise`, and why the flag is needed.
+
+**Evidence:**
+- **Local harness** (W-0005's harness, in the scratchpad, not committed): 49 passed, 0 failed, 1 skipped, on the new `release.yml`. It has 11 new cases:
+  - size at 1000, at the APK size (passes, inclusive) and at the APK size minus 1;
+  - for both build-tools 36.0.0 and 37.0.0: correct APK, v3-signed APK, wrong pin, and a two-signer APK (`apksigner --next-signer`);
+  - no `gradle/actions/*` step, and `MAX_APK_BYTES` present.
+- **Red check:** the old workflow fails 9 of these cases (37-format pass, size, two-signer count, structure).
+- **Size guard on Actions:** `spike-v0.0.505` ran on a dangling commit with `MAX_APK_BYTES: 1000`. It failed at the verify step with `APK is 24834 bytes, over the 1000-byte limit (NF-0006.1)`, and created no release: https://github.com/markotranda/white-noise/actions/runs/46305895556
+- **Green CI** on the final commit `48d87fa` (both jobs): https://github.com/markotranda/white-noise/actions/runs/46306178327. An earlier green run on `0e24ba2`: https://github.com/markotranda/white-noise/actions/runs/46305873282
+- **Green release** `spike-v0.0.506` on `48d87fa`: https://github.com/markotranda/white-noise/actions/runs/46306181147
+  - It published a pre-release with the APK and its `.sha256`.
+  - The downloaded APK passes `sha256sum -c` and has one signer, `b9dea39e…1ad907`, read with build-tools 37's apksigner.
+  - It is `io.github.markotranda.whitenoise.spike` 0.0.506 / 506, 24,838 bytes.
+- **Cleanup:** the tags `spike-v0.0.505` and `spike-v0.0.506` and the 506 pre-release are deleted from the remote and locally. 505 never had a release. `spike-v0.0.1` stays. No `v*` tag was pushed.
+- **Review** (one reviewer, low effort): no must-fix findings. Two of its suggestions were applied: comments saying the Gradle cache keys assume the project is at the workspace root, and that the "restore only" rule applies to the Gradle cache only (the AVD cache still saves from any branch, as before).
+
+**Deviations from the plan:**
+- The new harness cases were written by me, not by a separate test agent. They live in the scratch harness, not in the repo suite.
+- The final `ls -l` in the verify step was replaced by an `APK size:` line.
+- The path that saves the Gradle cache runs only on `main`. It hasn't run yet: the first CI run on `main` after the merge will write the cache. Until then every run is cold, as the branch runs were (the cache was "not found").
