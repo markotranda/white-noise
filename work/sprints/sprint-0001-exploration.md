@@ -1,7 +1,7 @@
 ---
 id: sprint-0001
 title: "Exploration: stack, audio, signing, device behavior"
-status: review
+status: done
 items: [W-0001, W-0002, W-0003]
 end_commit: 1f8d9ac6c72f297479c3f81da36b40c81771c947
 ---
@@ -77,3 +77,5 @@ Skipped: no code was merged into main this sprint. The diff from the start of th
 
 ### Verdicts
 - **Q-0001, Q-0004:** resolved in the definition with the user's OK. DL-0001 behavior now states the version code formula (2) and `spike-v*` pre-releases (5).
+- **W-0003 (prototype):** demo passed; feedback is in the item. It plays and the notifications work. The alarm, call, overnight and ear checks are deferred to N-0011, so Q-0002, Q-0003 and Q-0005 stay open. W-0003 is `done`.
+- **Draft notes N-0001 to N-0010:** interviews left for later.

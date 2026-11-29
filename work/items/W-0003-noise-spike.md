@@ -2,7 +2,7 @@
 id: W-0003
 title: Noise spike APK for on-phone checks, published as a CI pre-release
 type: prototype
-status: waiting
+status: done
 effort: medium
 priority: normal
 sprint: sprint-0001
@@ -161,3 +161,9 @@ On its demo: the user runs the steps below on the S24 FE. The sprint-0001 review
 7. **Optional second night without the wake lock:** switch it off, then Stop and Play. Compare the battery % and heartbeat gaps with night one.
 
 Optional adb (while playing, screen off): `adb shell dumpsys power | grep -i -E "wake|whitenoise"`, `adb shell dumpsys audio | grep -i -A3 focus`, `adb shell dumpsys media.audio_flinger | grep -i -E "underrun|deep|offload"`.
+
+## Feedback
+2026-11-29, at the sprint-0001 review. The user passed the demo:
+- The app installs and plays audio.
+- Notifications work. It wasn't said whether this was with the permission denied, so Q-0005 is not confirmed.
+- **Not tested yet:** the alarm (Q-0003), a phone call, the overnight run (Q-0002) and the ear checks. Deferred by the user to later, tracked in N-0011.

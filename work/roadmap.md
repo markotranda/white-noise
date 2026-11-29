@@ -5,7 +5,7 @@ updated: 2026-11-29
 # White Noise: Roadmap
 
 ## Where we are
-sprint-0001 built M-0001 Exploration. The stack and audio approach (Q-0001) and APK signing (Q-0004) are settled. The public repo and signed CI builds exist. M-0001 stays current until the spike's on-phone demo answers Q-0002 (8-hour stability), Q-0003 (alarm) and Q-0005 (notification). Verdicts pending.
+sprint-0001 built M-0001 Exploration. The stack and audio approach (Q-0001) and APK signing (Q-0004) are settled. The public repo and signed CI builds exist. The spike demo passed on playback and notifications. M-0001 stays current until the deferred on-device checks (N-0011) answer Q-0002 (8-hour stability), Q-0003 (alarm) and Q-0005 (notification with permission denied).
 
 ## Milestones
 
