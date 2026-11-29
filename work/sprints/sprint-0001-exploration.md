@@ -1,8 +1,9 @@
 ---
 id: sprint-0001
 title: "Exploration: stack, audio, signing, device behavior"
-status: in-progress
+status: review
 items: [W-0001, W-0002, W-0003]
+end_commit: 1f8d9ac6c72f297479c3f81da36b40c81771c947
 ---
 
 ## Goal
