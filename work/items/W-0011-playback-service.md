@@ -2,14 +2,14 @@
 id: W-0011
 title: Playback service with AudioTrack output, foreground media service, MediaSession notification, audio focus and wake lock
 type: build
-status: in-progress
+status: done
 effort: high
 priority: normal
 sprint: sprint-0003
 covers: [F-0001.1, F-0002.1, F-0003.1, F-0003.4, F-0003.5, F-0008.1, F-0008.2, F-0008.4, I-0001.1, I-0001.3, I-0001.5, NF-0001.2, NF-0003.3]
 from_notes: []
 depends_on: [W-0008, W-0009]
-files: [app/src/main/kotlin/io/github/markotranda/whitenoise/playback/, app/src/main/AndroidManifest.xml, app/src/main/res/values/strings.xml, app/src/main/res/drawable/ic_notification.xml, app/src/test/kotlin/io/github/markotranda/whitenoise/playback/]
+files: [app/src/main/kotlin/io/github/markotranda/whitenoise/playback/, app/src/main/AndroidManifest.xml, app/src/main/res/values/strings.xml, app/src/main/res/drawable/ic_notification.xml, app/src/test/kotlin/io/github/markotranda/whitenoise/playback/, app/src/test/kotlin/io/github/markotranda/whitenoise/MainActivityTest.kt]
 ---
 
 The playback core. Combine W-0008's generators and W-0009's level engine into continuous audio, in a foreground media service. Follow W-0001's findings (§2, §4) and the spike on local branch `proto/W-0003-noise-spike`.
@@ -101,7 +101,7 @@ Three layers, so that all the playback logic runs in plain JVM tests and the And
 
 **Service.** `onStartCommand` always calls `startForeground(id, notification, FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)` first, from the controller's current state (so a start can never time out, and a cold start from the notification in a fresh process works: everything comes from `Playback.controller(applicationContext)`). It remembers the `startId`, then handles its action (`ACTION_TOGGLE` → `toggle()`, `ACTION_PLAY` → `play()`, none = "a play started"). Then, if the controller isn't active, it leaves the foreground (detach, `stopSelfResult(lastStartId)`). `stopSelfResult` with the latest start ID means a play-pause-play whose second start is still pending never stops the service under it. A `startForeground` exception makes the controller hard-stop. While running, it re-posts the notification only when `isPlaying` or `type` changes (not on volume drags), and leaves the foreground when an active-listener says the controller went inactive. Returns `START_NOT_STICKY`. `onDestroy` removes its listeners and doesn't touch playback.
 
-**Notification** (`PlaybackNotifications.build`): channel "Playback" at `IMPORTANCE_LOW`; small icon `ic_notification`; content title the noise type ("Pink noise"; the header shows the app name); `MediaStyle` with the session token; one action, play/pause (`getForegroundService`, `FLAG_IMMUTABLE | FLAG_UPDATE_CURRENT`), in compact view; `setOngoing(isPlaying)`; content intent `getActivity` (`FLAG_IMMUTABLE | FLAG_UPDATE_CURRENT`) for `MainActivity` with `ACTION_MAIN` + `CATEGORY_LAUNCHER` and `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_RESET_TASK_IF_NEEDED`, so an existing task comes forward; delete intent `getBroadcast` (`FLAG_IMMUTABLE`) to `NotificationDismissedReceiver`. No timer text (M-0004). `notify` is skipped when `POST_NOTIFICATIONS` isn't granted; `startForeground` doesn't need it (I-0001.5).
+**Notification** (`PlaybackNotifications.build`): channel "Playback" at `IMPORTANCE_LOW`; small icon `ic_notification`; content title the noise type ("Pink noise"; the header shows the app name); `MediaStyle` with the session token; one action, play/pause (`getForegroundService` with `ACTION_PAUSE` while playing and `ACTION_PLAY` while paused, so a stale or double tap can't do the opposite; `FLAG_IMMUTABLE | FLAG_UPDATE_CURRENT`), in compact view; `setOngoing(isPlaying)`; content intent `getActivity` (`FLAG_IMMUTABLE | FLAG_UPDATE_CURRENT`) for `MainActivity` with `ACTION_MAIN` + `CATEGORY_LAUNCHER` and `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_RESET_TASK_IF_NEEDED`, so an existing task comes forward; delete intent `getBroadcast` (`FLAG_IMMUTABLE`) to `NotificationDismissedReceiver`. No timer text (M-0004). Updates go through `startForeground` (the service only re-posts while in the foreground); neither it nor the media-session notification needs `POST_NOTIFICATIONS` (I-0001.5). *(Build: the planned permission check was dropped, since `notify` is never called.)*
 
 **Session** (`MediaSessionBridge`): `PlaybackState` actions only `ACTION_PLAY | ACTION_PAUSE | ACTION_PLAY_PAUSE`, state `STATE_PLAYING`/`STATE_PAUSED`; metadata title = the type label, artist = the app name; updated only when `isPlaying` or `type` changes. Active from each play start; **deactivated when the paused notification is swiped away** (the receiver calls `Playback.onNotificationDismissed()`), so a headset or car sending PLAY later can't start playback the user stopped (I-0002.2).
 
@@ -259,6 +259,8 @@ The manual checks in the acceptance criteria stay for the review, plus: pause, w
 - **`START_NOT_STICKY`**: after a kill nothing restarts (F-0005 edge case: nothing resumes on its own). **`stopSelfResult(lastStartId)`** avoids stopping under a pending foreground start. *Convention.*
 - **Focus port shaped for M-0004** (`FocusListener` with loss, transient loss, duck, gain); only `onLoss` acts now. Transient losses are logged and ignored (item text). *Convention.*
 - **Generator seeds:** every type uses `NoiseGenerator.DEFAULT_SEED` (changed in the build from `DEFAULT_SEED + ordinal`, because the mixer test pins the default seed). The types' streams aren't sample-aligned anyway (an inactive generator isn't advanced) and a crossfade lasts 1 s, so there's no audible correlation. *Convention.*
+- **Build review changes:** the render thread releases its own sink when it exits (never while a write runs); the runner's `stop` aborts, joins for up to 1 s and leaves the release to the thread if it's still running; a stopping loop doesn't re-create its sink; short writes count only the frames written; the render thread catches `Throwable`, so it always reports an end; `NoiseType.toStored` was dropped (W-0012 adds what it needs). *Implementation choices.*
+- **L-0002** (Lead Developer, implementation): the focus test's main-looper `pause()`/`unPause()` lines were wrong (`unPause()` always throws in Robolectric's paused looper mode) and were deleted by a fresh test writer; the code stays as it is.
 - **Wake-lock lint:** `acquire()` without a timeout is intentional (all night with the timer off); suppressed with a comment. *Convention.*
 - **Extension points for M-0004** (not built): a pause reason can later pick `STOP_FOREGROUND_REMOVE` (timer end) over detach; `PlayerState` can take timer and call-interrupted fields.
 
@@ -269,3 +271,44 @@ The manual checks in the acceptance criteria stay for the review, plus: pause, w
 - **A write failure after the service started** leaves the notification in its paused state (F-0001's "no notification" holds only for the open failure). Known limit.
 - **Media controls with notifications denied** (Q-0005) are only checked on the device.
 - Robolectric's shadows for `MediaSession` and foreground services may not cover everything at SDK 37; fall back to `sdk = [36]` for those tests if needed (W-0001 §5).
+
+## Result
+
+Branch `w/W-0011-playback-service` (4 commits, code only).
+
+**What was built:** in `playback/`:
+- **`PlaybackController`:** a pure-Kotlin state machine with the app's own `isPlaying` flag. Focus is held iff playing; the wake lock and the foreground service are held while active (playing, or a pause fade still draining).
+- **`RenderLoop`:** the level engine renders first, then each active generator × its gain is mixed, allocation-free. The buffering is deep (1 s in 0.25 s writes) only with the screen off and a steady engine, and interactive (0.2 s, 0.04 s writes) otherwise. The drain writes a capacity's worth of silence instead of `flush()`. There is one dead-object re-create per 60 s.
+- **Android side:**
+  - `AudioTrackSink` (W-0001 §2 settings);
+  - `ThreadLoopRunner` (`THREAD_PRIORITY_AUDIO`, screen receiver);
+  - `AndroidAudioFocus` (a fresh request per play; stale events dropped);
+  - `AndroidWakeLock` (partial);
+  - `PlaybackService` (`startForeground` first on every start, detach plus `stopSelfResult(lastStartId)`, `START_NOT_STICKY`);
+  - `MediaSessionBridge` (owned by the process; a lock-screen play goes through the service because of the targetSdk 35+ focus rule; deactivated when the paused notification is swiped away);
+  - `PlaybackNotifications` (MediaStyle, one play/pause action, ongoing only while playing, opens `MainActivity`);
+  - `NotificationDismissedReceiver`.
+- **`Playback`:** the process singleton. W-0012's entry point is `Playback.controller(context)`, with `state`, `addListener` and the commands. The initial type, volume and long fade-in come from `SettingsStore`, and the controller never writes them back.
+- **Manifest:** exactly `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `POST_NOTIFICATIONS` and `WAKE_LOCK`, plus the service and the receiver. Strings and `ic_notification` were added too.
+
+**Checks (all run):**
+- `./gradlew testDebugUnitTest lint assembleDebug` passes: 178 tests (86 new), 2 slow ones skipped. Lint is clean with warnings as errors, and the compiler gives no warnings.
+- **Red check:** a separate test writer wrote all 85 first-round tests against signature stubs, and all 85 failed.
+- **Build review:** three fresh reviewers. Correctness and architecture approved. The tests reviewer asked for one must-fix test (a sink failure after a finished drain releases the wake lock), which was added, plus the fixes listed under Decisions.
+
+**Deviations from the plan:**
+- **L-0002:** a test bug (main-looper `unPause()`); the test writer removed the two lines.
+- All generators use the default seed (the mixer test pins it).
+- The notification action is play or pause by state, not toggle (`ACTION_TOGGLE` is still handled).
+- The planned `POST_NOTIFICATIONS` check was dropped.
+- `MainActivityTest.packageRequestsNoPermissions` became a no-network-permission check, because the app now declares four permissions. `ManifestTest` checks the exact set. This file is outside the planned `files`.
+
+**Known limits (for the review):**
+- A type change while paused, after the service has stopped, updates the session (the lock-screen control) but not the detached notification's title.
+- There is no drain watchdog: if the output stopped accepting data during a pause fade, the wake lock and the foreground service would stay held.
+- Untested in JVM tests: `ThreadLoopRunner`, `AudioTrackSink`, a `startForeground` exception in the service, the denied notification permission, and the notification action's play or pause by state (`ACTION_PAUSE`). `FakeLoopRunner.stop` releases the sink, while the real runner leaves that to the render thread; this makes no difference to what the controller tests check.
+- With the screen off (a headset pause), silence comes about 2 s after the press, against F-0003.2's "about 1 s".
+- Background starts from the lock screen, interactive-buffer underruns and Q-0005 can only be checked on the S24 FE. Manual check to add: pause, wait 3 s, resume from the lock screen.
+
+## Merge note
+Touched `MainActivityTest.kt` outside its planned `files` (the no-permissions assertion became no-network-permission; `ManifestTest` checks the exact set). Listed for the sprint review.
