@@ -2,10 +2,11 @@
 id: N-0033
 title: PlaybackServiceTest uses the deprecated ServiceController.withIntent
 kind: flaw
-status: draft
+status: planned
 priority: low
 seen_in: W-0012
 created: 2026-11-29
+planned_as: [W-0017]
 ---
 
 ## Problem

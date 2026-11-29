@@ -2,10 +2,11 @@
 id: N-0034
 title: A write failure mid-play cuts the sound with no fade and leaves a paused notification
 kind: bug
-status: open
+status: planned
 priority: normal
 seen_in: sprint-0003
 created: 2026-11-29
+planned_as: [W-0018]
 ---
 
 ## Problem

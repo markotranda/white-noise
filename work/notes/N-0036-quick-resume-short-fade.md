@@ -7,6 +7,7 @@ priority: normal
 seen_in: user
 created: 2026-11-29
 applied_to: [F-0004]
+planned_as: [W-0015]
 ---
 
 ## Problem

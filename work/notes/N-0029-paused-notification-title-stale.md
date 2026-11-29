@@ -2,10 +2,11 @@
 id: N-0029
 title: The paused notification's title goes stale after a type change
 kind: flaw
-status: draft
+status: planned
 priority: low
 seen_in: W-0011
 created: 2026-11-29
+planned_as: [W-0017]
 ---
 
 ## Problem

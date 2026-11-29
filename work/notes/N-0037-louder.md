@@ -2,10 +2,11 @@
 id: N-0037
 title: The noise is too quiet at full phone volume
 kind: bug
-status: open
+status: planned
 priority: high
 seen_in: user
 created: 2026-11-29
+planned_as: [W-0014]
 ---
 
 ## Problem

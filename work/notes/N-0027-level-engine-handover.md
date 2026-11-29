@@ -2,10 +2,11 @@
 id: N-0027
 title: Level engine handover for W-0011's latency, and room left for M-0004
 kind: idea
-status: draft
+status: planned
 priority: normal
 seen_in: W-0009
 created: 2026-11-29
+planned_as: [W-0011, W-0016, W-0017]
 ---
 
 ## Problem
