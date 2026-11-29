@@ -20,3 +20,6 @@ Run with the `spike-v0.0.1` APK (or a later build) on the S24 FE, following `## 
 
 ## Context
 Deferred by the user at the sprint-0001 review. M-0001 can't be `done` until these are answered.
+
+## Seen again
+- 2026-11-29, during W-0008: if -24 dB(K) is too quiet at the ear check, raising `TARGET_DBK` by more than about 1.4 dB takes brown's 8-hour peak past the -1 dBFS margin. The remedy is to raise the brown corner from 20 Hz to 30-40 Hz first, then the target, and recompute the raw-level constants.
