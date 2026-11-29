@@ -2,14 +2,14 @@
 id: W-0006
 title: CI on every push, with unit tests, lint and an Android 13 emulator smoke test
 type: build
-status: todo
+status: in-progress
 effort: low
 priority: normal
 sprint: sprint-0002
 covers: [NF-0004.3]
 from_notes: []
 depends_on: [W-0004]
-files: [.github/workflows/ci.yml, app/src/androidTest/]
+files: [.github/workflows/ci.yml, app/src/androidTest/kotlin/io/github/markotranda/whitenoise/MainActivityLaunchTest.kt, app/build.gradle.kts, gradle/libs.versions.toml]
 ---
 
 A CI workflow that runs on pushes to main, and on pull requests.
@@ -23,3 +23,48 @@ A CI workflow that runs on pushes to main, and on pull requests.
 - The app installs and launches on an Android 13 emulator in CI (NF-0004.3; "plays" is added once audio exists, M-0003).
 - A green CI run on the item branch, with its run URL in the Result.
 - If the instrumented-test dependencies need a change to `app/build.gradle.kts`, keep it minimal and say so in the Result: that file belongs to W-0004.
+
+## Plan
+
+### Approach
+One workflow, `.github/workflows/ci.yml`, with two parallel jobs on `ubuntu-latest`:
+- **`check`:** checkout, Temurin JDK 21, `gradle/actions/setup-gradle@v6` (Gradle cache; read-only except on main), install `platforms;android-37.2` and `build-tools;36.0.0` with `sdkmanager` (same as W-0002 Findings §6), then `./gradlew testDebugUnitTest lint assembleDebug --no-configuration-cache`. Lint reports are uploaded as an artifact on failure.
+- **`emulator`:** same setup, plus the KVM udev rule, an AVD cache (`actions/cache` on `~/.android/avd/*` and `~/.android/adb*`, key by API level), and `reactivecircus/android-emulator-runner@v2` with `api-level: 33`, `arch: x86_64`, `target: default`, no window/audio/boot animation, running `./gradlew connectedDebugAndroidTest --no-configuration-cache`. That task installs the debug APK and the test APK and runs the instrumented test. Test reports are uploaded on failure.
+
+Triggers: `push` on all branches (`'**'`, so tags go only to `release.yml`), `pull_request`, and `workflow_dispatch`. `concurrency` per workflow and ref, cancelling superseded runs. `permissions: contents: read`. `defaults.run.shell: bash` (pipefail, W-0002 §4).
+
+The instrumented test uses AndroidX Test (`ActivityScenario` + `AndroidJUnit4`), the conventional runner. That needs two `androidTestImplementation` deps and `testInstrumentationRunner` in `app/build.gradle.kts`; neither touches the app's runtime classpath (NF-0003.2 unchanged).
+
+### Interface
+- `app/src/androidTest/kotlin/io/github/markotranda/whitenoise/MainActivityLaunchTest.kt`, class `MainActivityLaunchTest`, `@RunWith(AndroidJUnit4::class)`:
+  - `launchesAndShowsScreen()`: `ActivityScenario.launch(MainActivity::class.java)`; asserts the state reaches `RESUMED`; on the activity, the view with `R.id.root` exists, `isShown`, has non-zero width and height, and its background is a `ColorDrawable` with `R.color.background`.
+  - `installedUnderAppId()`: the target context's package name is `io.github.markotranda.whitenoise` (the debug APK is what got installed).
+- `app/build.gradle.kts`: `defaultConfig { testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }`; `androidTestImplementation(libs.androidx.test.runner)`, `androidTestImplementation(libs.androidx.test.ext.junit)`.
+- `gradle/libs.versions.toml`: `androidx-test-runner` 1.7.0, `androidx-test-ext-junit` 1.3.0 (latest stable on Google Maven; ext-junit brings `androidx.test:core` for `ActivityScenario`).
+
+### Files
+- `.github/workflows/ci.yml`: new.
+- `app/src/androidTest/kotlin/io/github/markotranda/whitenoise/MainActivityLaunchTest.kt`: new.
+- `app/build.gradle.kts`: runner line plus two test deps (minimal, W-0004's file).
+- `gradle/libs.versions.toml`: two versions, two libraries.
+
+### Tests
+- AC "installs and launches on an Android 13 emulator": `MainActivityLaunchTest`, run by the `emulator` job. Locally: `./gradlew assembleDebugAndroidTest lint --no-configuration-cache` must compile the test APK and stay lint-clean (no emulator here).
+- Red check: push once with the assertion deliberately wrong (e.g. expecting a different package name) and confirm the `emulator` job fails, then fix. Record both run URLs.
+- AC "green CI run": a green run of both jobs on `w/W-0006-ci-workflow`, URL in the Result.
+- Existing unit tests and lint run unchanged in the `check` job.
+
+### Decisions
+- Push triggers on all branches rather than only main and `w/**`: the title says "every push", and tags stay excluded. *convention*
+- Two parallel jobs rather than one: the emulator job is the slow one, and the unit/lint result shouldn't wait for it. *convention*
+- AndroidX Test (runner 1.7.0, ext-junit 1.3.0, stable releases, Apache-2.0) rather than the deprecated `android.test` runner. *convention*
+- Emulator image `default` (AOSP) x86_64, API 33: free, smallest, no Google services needed. *convention*
+- AVD snapshot cache, as the emulator-runner README recommends, to keep the job fast. *convention*
+- Actions pinned by major version, as in W-0002: `actions/checkout@v7`, `actions/setup-java@v6`, `gradle/actions/setup-gradle@v6`, `actions/cache@v6`, `actions/upload-artifact@v7`, `reactivecircus/android-emulator-runner@v2`. *convention*
+- `--no-configuration-cache` on every Gradle call (N-0013). *convention*
+
+### Risks
+- The emulator image for API 33 `default` x86_64 may need its own download each run until the AVD cache is warm; the first run is slow.
+- AGP may need `android.useAndroidX=true` for AndroidX test libs; if so, add it to `gradle.properties` and say so in the Result.
+- Lint's version checks might flag the test deps; if so, follow N-0013 (disable the version-check IDs) and say so.
+
