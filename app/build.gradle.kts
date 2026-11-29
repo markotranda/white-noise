@@ -35,6 +35,7 @@ android {
         targetSdk = 37
         versionCode = appVersionCode
         versionName = appVersionName
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -79,4 +80,7 @@ dependencies {
     // Test-only. The app itself has no library dependencies (NF-0003.2).
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    // Instrumented smoke test on the CI emulator (W-0006); test APK only.
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
 }
