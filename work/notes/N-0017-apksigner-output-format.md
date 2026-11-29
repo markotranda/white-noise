@@ -2,10 +2,11 @@
 id: N-0017
 title: The signer check depends on build-tools 36's apksigner output format
 kind: flaw
-status: draft
+status: planned
 priority: low
 seen_in: W-0005
 created: 2026-11-29
+planned_as: [W-0013]
 ---
 
 ## Problem

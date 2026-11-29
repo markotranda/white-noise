@@ -2,10 +2,11 @@
 id: N-0021
 title: The release workflow doesn't enforce the 10 MB APK limit
 kind: bug
-status: open
+status: planned
 priority: low
 seen_in: sprint-0002
 created: 2026-11-29
+planned_as: [W-0013]
 ---
 
 ## Problem

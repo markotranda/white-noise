@@ -2,10 +2,11 @@
 id: N-0013
 title: CI and the release workflow should run lint; it treats warnings as errors
 kind: idea
-status: draft
+status: planned
 priority: normal
 seen_in: W-0004
 created: 2026-11-29
+planned_as: [W-0005, W-0006]
 ---
 
 ## Problem

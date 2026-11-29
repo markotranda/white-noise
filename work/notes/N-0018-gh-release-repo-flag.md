@@ -2,10 +2,11 @@
 id: N-0018
 title: README could mention that gh release needs -R outside the repo
 kind: idea
-status: draft
+status: planned
 priority: low
 seen_in: W-0007
 created: 2026-11-29
+planned_as: [W-0013]
 ---
 
 ## Problem

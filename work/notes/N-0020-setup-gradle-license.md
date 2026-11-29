@@ -2,10 +2,11 @@
 id: N-0020
 title: Check whether setup-gradle@v6 caching is closed-source, and replace it if so
 kind: bug
-status: open
+status: planned
 priority: normal
 seen_in: sprint-0002
 created: 2026-11-29
+planned_as: [W-0013]
 ---
 
 ## Problem

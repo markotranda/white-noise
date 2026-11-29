@@ -7,6 +7,7 @@ priority: normal
 seen_in: W-0001
 created: 2026-11-29
 applied_to: [F-0002]
+planned_as: [W-0009]
 ---
 
 ## Problem
