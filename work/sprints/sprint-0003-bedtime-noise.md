@@ -1,7 +1,7 @@
 ---
 id: sprint-0003
 title: Bedtime noise
-status: planned
+status: in-progress
 focus: run items in parallel, 3 at a time
 items: [W-0008, W-0009, W-0010, W-0013, W-0011, W-0012]
 ---
