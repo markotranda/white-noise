@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- S-0001: near-black navy background (HSL lightness 8%, cap 10%). -->
+    <color name="background">#0A1020</color>
+    <!-- S-0001: soft, muted blue for icons and controls (HSL lightness 64%, cap 75%). -->
+    <color name="accent">#7F9CC9</color>
+</resources>

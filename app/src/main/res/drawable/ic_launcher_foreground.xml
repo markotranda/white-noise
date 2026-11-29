@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Three soft waves inside the adaptive-icon safe zone (the central 66 dp circle of 108 dp). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M34,44 C40,38 46,38 54,44 C62,50 68,50 74,44"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeColor="@color/accent" />
+    <path
+        android:pathData="M34,54 C40,48 46,48 54,54 C62,60 68,60 74,54"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeColor="@color/accent" />
+    <path
+        android:pathData="M34,64 C40,58 46,58 54,64 C62,70 68,70 74,64"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeColor="@color/accent" />
+</vector>

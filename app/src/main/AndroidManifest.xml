@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No <uses-permission> at all: the app has no network access and collects nothing (NF-0003.1). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- allowBackup is off on purpose, and dataExtractionRules keep everything out of cloud
+         backup (D-0001). fullBackupContent only applies to Android 11 and lower (minSdk is 33). -->
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:theme="@style/Theme.WhiteNoise">
+
+        <!-- Portrait only (S-0001, S-0001.5). Android 16+ ignores the lock on large screens
+             (smallest width >= 600 dp) but phones still honour it, so the lint warning is
+             suppressed on purpose. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:screenOrientation="portrait"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -1,0 +1,17 @@
+# Build outputs
+build/
+.gradle/
+.kotlin/
+*.apk
+*.aab
+
+# Local machine
+local.properties
+.idea/
+*.iml
+.claude/
+
+# Signing material never belongs in the repo
+*.jks
+*.keystore
+*.p12

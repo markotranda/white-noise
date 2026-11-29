@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Always dark (S-0001.4): a fixed dark parent, not DayNight, and plain Material
+         rather than DeviceDefault so vendor styling (One UI) cannot change it. The window background is
+         the navy from the first frame, and the system bars keep light icons over it. -->
+    <style name="Theme.WhiteNoise" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <!-- No translucent scrim behind 3-button navigation: the bars blend into the navy (S-0001). -->
+        <item name="android:enforceNavigationBarContrast">false</item>
+    </style>
+</resources>
