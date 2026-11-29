@@ -76,7 +76,7 @@ JVM unit tests in the scratch project for the generators (slope, level match, no
 
 ## Findings
 
-All numbers come from the scratch project in the worktree (`spike/`, committed on branch `worktree-agent-ae03fa6960774fd8e` as `9095a3e`; discarded with the worktree). Nothing ran on a device or emulator. This machine has no `/dev/kvm`, so there are no runtime measurements on Android. The S24 FE checks belong to W-0003.
+All numbers come from the scratch project in the worktree (`spike/`, kept locally on branch `explore/W-0001-spike` for reference, never pushed or merged). Nothing ran on a device or emulator. This machine has no `/dev/kvm`, so there are no runtime measurements on Android. The S24 FE checks belong to W-0003.
 
 ### 1. Language and UI stack: Kotlin + plain platform Views (no AppCompat, Material or Compose)
 - **Measured:** the same minimal screen (label, button, slider), release-built with R8 and resource shrinking:
