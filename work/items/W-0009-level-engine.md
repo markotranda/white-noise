@@ -2,7 +2,7 @@
 id: W-0009
 title: Level engine for fade-in, pause fade, linear crossfade, volume curve and duck factor
 type: build
-status: in-progress
+status: done
 effort: high
 priority: normal
 sprint: sprint-0003
@@ -211,8 +211,43 @@ JUnit 4 JVM tests at 48 kHz, rendering in 12,000-frame blocks unless a test need
 - **Per-frame gain arrays, 32-frame control blocks with linear interpolation.** *Convention:* no zipper noise at low CPU.
 - **Thread safety by synchronized functions and getters.** *Convention:* the simplest allocation-free option, with negligible contention.
 - **Discontinuity threshold `MAX_STEP` = 0.002 per frame.** *Convention:* a full-scale change takes at least 10 ms.
+- **Build review refinements** (*convention*):
+  - `isStopped` is true only once the rendered output is silent from then on. If a render ends inside the control block where the pause fade ends, it turns true at the next block boundary; `state` already reports `STOPPED`.
+  - `setDuck(NaN)` is ignored.
+  - `startFadeIn` takes the fade length as a parameter, for M-0004.
+- **The curve's joint-continuity test bound is `< 2e-6`, not `< 1e-6`** (samples 2e-6 apart across a slope of 1 differ by about 1e-6 with no jump). The test was wrong; the curve stays as planned. *L-0001* (test dispute, decided by the Lead Developer).
 
 ### Risks
 - 40 dB may be too small or too large a range by ear; it's one constant.
 - A per-frame threshold proves the gain has no step, not that nothing is audible; the ear checks stay at the review (F-0002.2, F-0003.2, F-0007.2).
 - **End-to-end latency is W-0011's:** commands are rendered into W-0011's next block and then sit behind its ~1 s AudioTrack buffer, so a pause could reach silence about 2 s after the tap, against "about 1 s" (F-0003.2) and "immediately" (F-0007 behavior 4). The engine is block-size agnostic, so W-0011 can use smaller blocks or a smaller buffer while `!isSteady`. Handed over as a NOTE.
+
+## Result
+
+Branch `w/W-0009-level-engine`, 4 commits, code only. It adds `audio/VolumeCurve.kt` and `audio/LevelEngine.kt` (pure Kotlin, no Android imports, no dependency on W-0008), plus their JVM tests. It stays within the item's `files`.
+
+**What it does:**
+- **Volume curve:** dB-linear over 40 dB (1 % = -40 dB), linear in amplitude below 1 %, so it reaches exactly 0.
+- **Level engine:** a state machine with four states: `STOPPED`, `FADING_IN`, `PLAYING`, `PAUSING`.
+  - **Fade-in:** 3 s or 60 s; rises linearly on the perceptual scale; the end time is fixed when it starts, and it retargets to that end time when the volume changes.
+  - **Pause fade:** 1 s from the current level. Play during it fades in from the current level.
+  - **Crossfade:** 1 s linear crossfade by snapshotting the current weights, so it works for any number of types.
+  - **Slider:** slewed over a full range in 100 ms.
+  - **Duck factor:** 1 s down, 3 s up, linear in dB.
+  - **Hard `stop()`.**
+  - **Rendering:** per-frame gains per type, from 32-frame control blocks with linear interpolation on a global grid, so the output doesn't depend on render chunking. A steady fast path fills constants. `render` allocates nothing, and all members are synchronized.
+- **API for W-0011:**
+  - commands `play`, `pause`, `stop`, `setType`, `setVolume`, `setLongFade`, `setDuck`;
+  - `render(frames, gains)`;
+  - queries `state`, `isStopped`, `isSteady`, `isActive(type)`, `duckFactor`, `selectedType`, `volumePercent`, `longFade`.
+
+**Checks (all run):**
+- `./gradlew testDebugUnitTest lint`: 45 tests pass (33 new: 3 curve, 30 engine), lint is clean with `warningsAsErrors`.
+- **Red check:** all 27 first-round tests compiled against a throwaway TODO stub and failed.
+- **Build review:** three fresh reviewers (correctness, architecture, tests) all approved. The correctness reviewer also fuzzed 2,000 seeds × 300 random commands with render sizes 1–19,999. The largest per-frame step was 9.6e-4, against `MAX_STEP` 0.002; no gain left [0, 1]; and the chunked output was bit-identical to unchunked output.
+
+**Deviations from the plan:**
+- **L-0001:** one test bound was wrong, so the curve's joint-continuity check is now `< 2e-6`.
+- **Build review refinements:** `isStopped` is exact when a render ends mid-block; `setDuck(NaN)` is ignored; `startFadeIn` takes its length as a parameter (room for M-0004). These are listed under Decisions.
+- **Tests added after the review:** commands in the middle of a control block, play during the pause fade above the set volume, a pause from silence, a duck set while stopped, a NaN duck, and the chunking test with a length that isn't a multiple of 32.
+- **Ear checks stay at the review:** the 40 dB range (F-0007.1) and clicks (F-0002.2, F-0003.2, F-0007.2).

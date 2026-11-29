@@ -18,6 +18,8 @@ The level engine applies commands at once, but W-0011 renders each 250 ms block 
   - drain the track with `stop()`, not `flush()`, when `isStopped`;
   - use `engine.stop()` for a hard cut on output failure or refused focus;
   - drive the UI from its own playing/paused state, not from `LevelEngine.State`, because a fifth `FADING_OUT` state comes in M-0004.
+- W-0011: construct the engine as `LevelEngine(rate, typeCount = NoiseType.entries.size, initialType = type.ordinal)`; `gains[type.ordinal]` pairs with `NoiseGenerator.fill`; skip silent types with `isActive` (NF-0001).
+- For the review: the volume range is 40 dB (`VolumeCurve.RANGE_DB`), deliberately below the item's "e.g. 50-60 dB", so that 1% stays audible (F-0007.1). It is judged by ear.
 - **M-0004:**
   - the timer fade-out as a fifth state, falling from `min(1, uCur/uVol)` to 0 over the time left;
   - F-0005's 3 s return to the set volume, as a fade-in with an explicit length;
