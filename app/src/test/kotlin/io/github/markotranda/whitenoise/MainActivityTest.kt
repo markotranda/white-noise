@@ -66,10 +66,12 @@ class MainActivityTest {
     }
 
     @Test
-    fun packageRequestsNoPermissions() {
+    fun packageRequestsNoNetworkPermission() {
+        // The full permission list is checked in playback/ManifestTest (NF-0003.3).
         val info = activity.packageManager
             .getPackageInfo(activity.packageName, PackageManager.GET_PERMISSIONS)
-        assertTrue(info.requestedPermissions.isNullOrEmpty())
+        val requested = info.requestedPermissions.orEmpty().toSet()
+        assertTrue(requested.none { it == "android.permission.INTERNET" || it == "android.permission.ACCESS_NETWORK_STATE" })
     }
 
     @Test

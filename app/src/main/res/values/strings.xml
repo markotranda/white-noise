@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">White Noise</string>
+
+    <!-- Playback notification and lock-screen control (I-0001). -->
+    <string name="noise_white">White noise</string>
+    <string name="noise_pink">Pink noise</string>
+    <string name="noise_brown">Brown noise</string>
+    <string name="channel_playback">Playback</string>
+    <string name="action_play">Play</string>
+    <string name="action_pause">Pause</string>
 </resources>

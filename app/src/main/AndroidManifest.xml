@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No <uses-permission> at all: the app has no network access and collects nothing (NF-0003.1). -->
+<!-- Only what playback needs (NF-0003.3): the foreground media service, its notification and a
+     partial wake lock while playing. No network permission at all (NF-0003.1). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- allowBackup is off on purpose, and dataExtractionRules keep everything out of cloud
          backup (D-0001). fullBackupContent only applies to Android 11 and lower (minSdk is 33). -->
@@ -25,5 +31,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Playback (F-0008, I-0001). Started only by the app itself and its own notification. -->
+        <service
+            android:name=".playback.PlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <receiver
+            android:name=".playback.NotificationDismissedReceiver"
+            android:exported="false" />
     </application>
 </manifest>
