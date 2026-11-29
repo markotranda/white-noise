@@ -1,7 +1,7 @@
 ---
 id: sprint-0002
 title: Walking skeleton
-status: review
+status: done
 focus: run items in parallel, 3 at a time
 items: [W-0004, W-0005, W-0006, W-0007]
 end_commit: a66e203c2336db084139dda8e9c74b7ed7e9b1cf
@@ -99,3 +99,14 @@ None.
 
 ### Open questions answered
 None this sprint. Q-0002, Q-0003 and Q-0005 wait on N-0011 (the spike's phone checks).
+
+### Verdicts
+- **Device check:** passed. v0.0.1 installed; v0.0.2 installed over it without uninstalling; App info showed the right versions (DL-0003.1, DL-0003.2 apart from settings, NF-0004.2).
+- **W-0004, W-0005, W-0006, W-0007:** accepted.
+- **Definition check:**
+  1. Change note N-0019 (NF-0005.1 Android SDK exception) and bug note N-0020 (setup-gradle license).
+  2. Bug note N-0021 (enforce 10 MB).
+  3. Change note N-0022 (DL-0001 guarantees).
+  4. Draft-release reuse: accepted as is.
+- **N-0012:** portrait kept; the note is dismissed.
+- **Draft notes N-0013 to N-0018:** interviews left for later.

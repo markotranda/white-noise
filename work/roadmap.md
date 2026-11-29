@@ -5,7 +5,7 @@ updated: 2026-11-29
 # White Noise: Roadmap
 
 ## Where we are
-sprint-0002 built M-0002 Walking skeleton. Pushing a `v*` tag on main builds a signed APK of the empty dark-screen app and attaches it to a GitHub release; v0.0.1 and v0.0.2 are out. CI runs tests, lint and an Android 13 emulator launch on every push. M-0002 is done once the install-over check on the S24 FE passes. M-0001 still waits on the spike's phone checks (N-0011) for Q-0002, Q-0003 and Q-0005. Verdicts pending.
+M-0002 Walking skeleton is done (sprint-0002). Pushing a `v*` tag on main builds a signed APK and publishes a GitHub release, and v0.0.2 installed over v0.0.1 on the S24 FE. Two parts are re-checked once audio and settings exist: NF-0004.3's "plays" on Android 13, and DL-0003.2's "keeps the settings". Next is M-0003 Bedtime noise. M-0001 still waits on the spike's phone checks (N-0011) for Q-0002, Q-0003 and Q-0005.
 
 ## Milestones
 
@@ -14,12 +14,12 @@ sprint-0002 built M-0002 Walking skeleton. Pushing a `v*` tag on main builds a s
 **Covers:** Q-0001, Q-0002, Q-0003, Q-0004, Q-0005
 **Sprints:** sprint-0001
 
-### M-0002 Walking skeleton  ·  current
+### M-0002 Walking skeleton  ·  done
 **Outcome:** pushing a version tag builds a signed APK of an empty dark-screen app and attaches it to a GitHub release. It sideloads onto the S24 FE, and the next release installs over it. The app has no network permission.
 **Covers:** DL-0001, DL-0002, DL-0003, NF-0003, NF-0004, NF-0005
 **Sprints:** sprint-0002
 
-### M-0003 Bedtime noise  ·  later
+### M-0003 Bedtime noise  ·  current
 **Outcome:** open the app, pick white, pink or brown and a volume, and press play: it fades in, keeps playing with the screen locked, can be paused from the lock screen, and remembers your settings.
 **Covers:** F-0001, F-0002, F-0003, F-0004, F-0007, F-0008, F-0013, S-0001, I-0001, D-0001
 **Estimate:** ~2 sprints
