@@ -1,9 +1,10 @@
 ---
 id: sprint-0003
 title: Bedtime noise
-status: in-progress
+status: review
 focus: run items in parallel, 3 at a time
 items: [W-0008, W-0009, W-0010, W-0013, W-0011, W-0012]
+end_commit: 07682240868ec911070ad858dff9a206cb3aff20
 ---
 
 ## Goal
